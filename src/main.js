@@ -1,63 +1,76 @@
 
 import { natalChart } from "@zodiacs/engine";
 import { useDe440 } from "@zodiacs/engine/de440/pack";
+import {
+    resolveBirth,
+    prepareLocalTime
+} from "@zodiacs/engine/geo";
 
 const app = document.getElementById("app");
 
-try {
-    useDe440();
+async function initialize() {
+    try {
+        useDe440();
 
-    const chart = natalChart({
-        utc: "2000-01-01T12:00:00Z",
-        latitude: 51.4779,
-        longitude: -0.0015,
-        houseSystem: "placidus"
-    });
+        const date = "1975-12-21";
+        const time = "21:55";
+        const timeZone = "Europe/Rome";
 
-    app.innerHTML = `
-        <h2>Verifica del calcolo astronomico</h2>
+        await prepareLocalTime(date, timeZone);
 
-        <p>Data di prova: 1 gennaio 2000</p>
-        <p>Ora UTC: 12:00</p>
-        <p>Località: Greenwich</p>
-        <p>Domificazione richiesta: Placidus</p>
+        const birth = resolveBirth({
+            date,
+            time,
+            timeZone,
+            latitude: 40.836,
+            longitude: 17.360,
+            houseSystem: "placidus"
+        });
 
-        <h3>Effemeridi utilizzate</h3>
-        <pre id="ephemeris"></pre>
+        const chart = natalChart(birth);
 
-        <h3>Posizioni planetarie</h3>
-        <pre id="planets"></pre>
+        app.innerHTML = `
+            <h2>Verifica del tema natale</h2>
+            <p>Data: 21 dicembre 1975</p>
+            <p>Ora locale: 21:55</p>
+            <p>Località: Fasano, Italia</p>
+            <p>Fuso orario: Europe/Rome</p>
 
-        <h3>Ascendente e Medio Cielo</h3>
-        <pre id="angles"></pre>
+            <h3>Conversione dell'ora di nascita</h3>
+            <pre id="birth"></pre>
 
-        <h3>Case astrologiche</h3>
-        <pre id="houses"></pre>
+            <h3>Effemeridi</h3>
+            <pre id="ephemeris"></pre>
 
-        <h3>Segnalazioni del motore</h3>
-        <pre id="flags"></pre>
-    `;
+            <h3>Posizioni planetarie</h3>
+            <pre id="planets"></pre>
 
-    function show(id, data) {
-        document.getElementById(id).textContent =
-            JSON.stringify(data ?? null, null, 2);
+            <h3>Angoli del tema natale</h3>
+            <pre id="angles"></pre>
+
+            <h3>Case astrologiche</h3>
+            <pre id="houses"></pre>
+
+            <h3>Segnalazioni</h3>
+            <pre id="flags"></pre>
+        `;
+
+        function show(id, data) {
+            document.getElementById(id).textContent =
+                JSON.stringify(data ?? null, null, 2);
+        }
+
+        show("birth", birth);
+        show("ephemeris", chart.ephemeris);
+        show("planets", chart.bodies);
+        show("angles", chart.angles);
+        show("houses", chart.houses);
+        show("flags", chart.flags);
+
+    } catch (error) {
+        app.textContent = "Errore: " + error.message;
+        console.error(error);
     }
-
-    show("ephemeris", chart.ephemeris);
-
-    show("planets", chart.bodies.map(p => ({
-        pianeta: p.body,
-        longitudine: p.lon,
-        segno: p.sign
-    })));
-
-    show("angles", chart.angles);
-    show("houses", chart.houses);
-    show("flags", chart.flags);
-
-    console.log("Tema natale:", chart);
-
-} catch (error) {
-    app.textContent = "Errore di calcolo: " + error.message;
-    console.error(error);
 }
+
+initialize();
