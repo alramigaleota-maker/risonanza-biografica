@@ -6,7 +6,7 @@
     "url": "https://raw.githubusercontent.com/astronexus/HYG-Database/main/hyg/CURRENT/hygdata_v41.csv",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "modifications": "Selezione delle stelle e conversione RA da ore a gradi."
+    "modifications": "Selezione delle stelle, conversione RA da ore a gradi, associazione dei nomi alternativi e rimozione duplicati."
   },
   "units": {
     "ra": "degrees",
@@ -16,17 +16,18 @@
     "magnitude": "apparent visual magnitude"
   },
   "requested": 190,
-  "imported": 183,
-  "missing": [
-    "Sterope",
-    "Auva",
-    "Girtab",
-    "Regor",
-    "Navi",
-    "Gienah Corvi",
-    "Minkar"
-  ],
+  "resolved": 190,
+  "imported": 189,
+  "missing": [],
   "incomplete": [],
+  "ambiguous": [],
+  "duplicates": [
+    {
+      "name": "Gienah Corvi",
+      "mergedInto": "Gienah",
+      "hip": 59803
+    }
+  ],
   "stars": [
     {
       "id": "HYG-13813",
@@ -1037,6 +1038,31 @@
       }
     },
     {
+      "id": "HYG-62890",
+      "name": "Auva",
+      "aliases": [
+        "Minelauva",
+        "Minelava",
+        "Delta Virginis"
+      ],
+      "constellation": "Vir",
+      "identifiers": {
+        "hip": 63090,
+        "hd": 112300,
+        "hr": 4910
+      },
+      "astronomy": {
+        "epoch": "J2000.0",
+        "ra": 193.90087499999998,
+        "dec": 3.39747,
+        "pmra": -471.44,
+        "pmdec": -52.81,
+        "magnitude": 3.39,
+        "distanceParsec": 60.8273,
+        "radialVelocity": -18
+      }
+    },
+    {
       "id": "HYG-40921",
       "name": "Avior",
       "aliases": [],
@@ -1690,7 +1716,11 @@
     {
       "id": "HYG-59621",
       "name": "Gienah",
-      "aliases": [],
+      "aliases": [
+        "Gienah Corvi",
+        "Gienah Ghurab",
+        "Gamma Corvi"
+      ],
       "constellation": "Crv",
       "identifiers": {
         "hip": 59803,
@@ -1706,6 +1736,29 @@
         "magnitude": 2.58,
         "distanceParsec": 47.1032,
         "radialVelocity": -4
+      }
+    },
+    {
+      "id": "HYG-86403",
+      "name": "Girtab",
+      "aliases": [
+        "Kappa Scorpii"
+      ],
+      "constellation": "Sco",
+      "identifiers": {
+        "hip": 86670,
+        "hd": 160578,
+        "hr": 6580
+      },
+      "astronomy": {
+        "epoch": "J2000.0",
+        "ra": 265.62198,
+        "dec": -39.029983,
+        "pmra": -6.49,
+        "pmdec": -25.55,
+        "magnitude": 2.39,
+        "distanceParsec": 148.1481,
+        "radialVelocity": -14
       }
     },
     {
@@ -2339,6 +2392,29 @@
       }
     },
     {
+      "id": "HYG-59134",
+      "name": "Minkar",
+      "aliases": [
+        "Epsilon Corvi"
+      ],
+      "constellation": "Crv",
+      "identifiers": {
+        "hip": 59316,
+        "hd": 105707,
+        "hr": 4630
+      },
+      "astronomy": {
+        "epoch": "J2000.0",
+        "ra": 182.53119,
+        "dec": -22.619766,
+        "pmra": -71.52,
+        "pmdec": 10.55,
+        "magnitude": 3.02,
+        "distanceParsec": 97.4659,
+        "radialVelocity": 5
+      }
+    },
+    {
       "id": "HYG-25865",
       "name": "Mintaka",
       "aliases": [],
@@ -2525,6 +2601,30 @@
         "magnitude": 3.69,
         "distanceParsec": 48.1464,
         "radialVelocity": -31.2
+      }
+    },
+    {
+      "id": "HYG-4417",
+      "name": "Navi",
+      "aliases": [
+        "Gamma Cassiopeiae",
+        "Cih"
+      ],
+      "constellation": "Cas",
+      "identifiers": {
+        "hip": 4427,
+        "hd": 5394,
+        "hr": 264
+      },
+      "astronomy": {
+        "epoch": "J2000.0",
+        "ra": 14.177145,
+        "dec": 60.71674,
+        "pmra": 25.65,
+        "pmdec": -3.82,
+        "magnitude": 2.15,
+        "distanceParsec": 168.3502,
+        "radialVelocity": -7
       }
     },
     {
@@ -2840,6 +2940,31 @@
         "magnitude": 2.79,
         "distanceParsec": 116.5501,
         "radialVelocity": -20
+      }
+    },
+    {
+      "id": "HYG-39840",
+      "name": "Regor",
+      "aliases": [
+        "Gamma Velorum",
+        "Gamma 2 Velorum",
+        "Suhail Al Muhlif"
+      ],
+      "constellation": "Vel",
+      "identifiers": {
+        "hip": 39953,
+        "hd": 68273,
+        "hr": 3207
+      },
+      "astronomy": {
+        "epoch": "J2000.0",
+        "ra": 122.38314,
+        "dec": -47.336588,
+        "pmra": -5.93,
+        "pmdec": 9.9,
+        "magnitude": 1.75,
+        "distanceParsec": 342.4658,
+        "radialVelocity": 35
       }
     },
     {
@@ -3344,6 +3469,31 @@
         "magnitude": 0.98,
         "distanceParsec": 76.5697,
         "radialVelocity": 1
+      }
+    },
+    {
+      "id": "HYG-17537",
+      "name": "Sterope",
+      "aliases": [
+        "Asterope",
+        "Sterope I",
+        "21 Tauri"
+      ],
+      "constellation": "Tau",
+      "identifiers": {
+        "hip": 17579,
+        "hd": 23432,
+        "hr": 1151
+      },
+      "astronomy": {
+        "epoch": "J2000.0",
+        "ra": 56.47698,
+        "dec": 24.554511,
+        "pmra": 19.44,
+        "pmdec": -45.36,
+        "magnitude": 5.76,
+        "distanceParsec": 114.0251,
+        "radialVelocity": 9
       }
     },
     {
