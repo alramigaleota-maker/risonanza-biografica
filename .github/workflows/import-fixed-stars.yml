@@ -1,0 +1,66 @@
+
+name: Importazione catalogo stelle fisse
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+
+  import-stars:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Acquisizione repository
+        uses: actions/checkout@v4
+
+      - name: Configurazione Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Importazione catalogo astronomico
+        run: node scripts/import-fixed-stars.mjs
+
+      - name: Verifica catalogo generato
+        run: |
+          test -s src/data/fixed-stars-astronomy.json
+
+          node --input-type=module <<'EOF'
+          import { readFileSync } from 'node:fs';
+
+          const data = JSON.parse(
+            readFileSync(
+              'src/data/fixed-stars-astronomy.json',
+              'utf8'
+            )
+          );
+
+          if (!Array.isArray(data.stars) ||
+              data.stars.length === 0) {
+            throw new Error('Catalogo vuoto');
+          }
+
+          console.log('Stelle richieste:', data.requested);
+          console.log('Stelle importate:', data.imported);
+          console.log('Stelle mancanti:', data.missing);
+          console.log('Dati incompleti:', data.incomplete);
+          EOF
+
+      - name: Salvataggio catalogo nel repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add src/data/fixed-stars-astronomy.json
+
+          if git diff --cached --quiet; then
+            echo "Catalogo gia aggiornato."
+          else
+            git commit -m "Aggiornamento catalogo astronomico stelle fisse"
+            git push
+          fi
