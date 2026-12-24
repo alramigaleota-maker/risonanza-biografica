@@ -14,8 +14,6 @@ import {
 
 import { renderNatalChart } from "./chart.js";
 
-import { renderSky } from "./sky.js";
-
 useDe440();
 
 const app = document.getElementById("app");
@@ -81,30 +79,6 @@ app.innerHTML = `
 
 #message {
     line-height: 1.5;
-}
-
-.sky-controls {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin: 15px auto;
-    padding: 12px;
-    font-size: 15px;
-}
-
-.sky-controls input {
-    width: 18px;
-    height: 18px;
-    cursor: pointer;
-}
-
-.sky-information {
-    font-size: 12px;
-    color: #777777;
-    text-align: center;
-    line-height: 1.5;
-    margin: 10px auto 20px;
 }
 
 @media (max-width: 600px) {
@@ -523,147 +497,6 @@ function hasValidHouses(chart) {
     );
 }
 
-// INTEGRAZIONE DEL CIELO SIDERALE
-
-async function addAstronomicalSky(
-    result,
-    chart,
-    birth
-) {
-
-    const svg = result.querySelector("svg");
-
-    if (!svg) return;
-
-    const controls =
-        document.createElement("label");
-
-    controls.className = "sky-controls";
-
-    const checkbox =
-        document.createElement("input");
-
-    checkbox.type = "checkbox";
-
-    checkbox.checked = true;
-
-    checkbox.disabled = true;
-
-    const text =
-        document.createElement("span");
-
-    text.textContent =
-        "Mostra il cielo siderale";
-
-    controls.append(checkbox, text);
-
-    svg.before(controls);
-
-    const information =
-        document.createElement("p");
-
-    information.className =
-        "sky-information";
-
-    information.textContent =
-        "Caricamento del catalogo astronomico...";
-
-    svg.after(information);
-
-    try {
-
-        const asc = hasValidHouses(chart)
-
-            ? chart.angles.asc
-
-            : 0;
-
-        const sky = await renderSky(
-
-            svg,
-
-            birth.utc,
-
-            asc
-        );
-
-        checkbox.disabled = false;
-
-        checkbox.addEventListener(
-            "change",
-            () => {
-
-                const layer = svg.querySelector(
-
-                    '[data-layer="astronomical-sky"]'
-                );
-
-                if (layer) {
-
-                    layer.style.display =
-
-                        checkbox.checked
-
-                            ? ""
-
-                            : "none";
-                }
-            }
-        );
-
-        information.textContent =
-
-            "Catalogo astronomico: " +
-
-            sky.source.name +
-
-            " | " +
-
-            sky.visibleStars +
-
-            " stelle rappresentate" +
-
-            " | " +
-
-            sky.constellations +
-
-            " figure di costellazioni nel catalogo.";
-
-        const sourceLink =
-            document.createElement("a");
-
-        sourceLink.href =
-            sky.source.website;
-
-        sourceLink.target = "_blank";
-
-        sourceLink.rel = "noopener noreferrer";
-
-        sourceLink.textContent =
-            " Fonte dei dati astronomici.";
-
-        information.appendChild(sourceLink);
-
-    } catch (error) {
-
-        checkbox.checked = false;
-
-        checkbox.disabled = true;
-
-        information.textContent =
-
-            "Cielo siderale non disponibile: " +
-
-            error.message +
-
-            ". Il tema natale tropicale " +
-
-            "rimane utilizzabile.";
-
-        console.error(error);
-    }
-}
-
 // CALCOLO DEL TEMA NATALE
 
 get("calculate").addEventListener(
@@ -890,17 +723,6 @@ get("calculate").addEventListener(
                 (chart.ephemeris?.name ||
 
                     "da verificare");
-
-            // SOVRAPPOSIZIONE DEL CIELO SIDERALE
-
-            await addAstronomicalSky(
-
-                result,
-
-                chart,
-
-                birth
-            );
 
         } catch (error) {
 
