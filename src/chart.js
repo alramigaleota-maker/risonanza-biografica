@@ -20,14 +20,54 @@ const PLANETS = {
 };
 
 const ASPECTS = [
-    { name: "Congiunzione", angle: 0, orb: 10, type: "neutral" },
-    { name: "Semisestile", angle: 30, orb: 2, type: "positive" },
-    { name: "Semiquadrato", angle: 45, orb: 2, type: "negative" },
-    { name: "Sestile", angle: 60, orb: 4, type: "positive" },
-    { name: "Quadrato", angle: 90, orb: 6, type: "negative" },
-    { name: "Trigono", angle: 120, orb: 8, type: "positive" },
-    { name: "Sesquiquadrato", angle: 135, orb: 2, type: "negative" },
-    { name: "Opposizione", angle: 180, orb: 10, type: "negative" }
+    {
+        name: "Congiunzione",
+        angle: 0,
+        orb: 10,
+        type: "neutral"
+    },
+    {
+        name: "Semisestile",
+        angle: 30,
+        orb: 2,
+        type: "positive"
+    },
+    {
+        name: "Semiquadrato",
+        angle: 45,
+        orb: 2,
+        type: "negative"
+    },
+    {
+        name: "Sestile",
+        angle: 60,
+        orb: 4,
+        type: "positive"
+    },
+    {
+        name: "Quadrato",
+        angle: 90,
+        orb: 6,
+        type: "negative"
+    },
+    {
+        name: "Trigono",
+        angle: 120,
+        orb: 8,
+        type: "positive"
+    },
+    {
+        name: "Sesquiquadrato",
+        angle: 135,
+        orb: 2,
+        type: "negative"
+    },
+    {
+        name: "Opposizione",
+        angle: 180,
+        orb: 10,
+        type: "negative"
+    }
 ];
 
 function normalize(value) {
@@ -35,18 +75,24 @@ function normalize(value) {
 }
 
 function distance(a, b) {
-    const d = Math.abs(normalize(a) - normalize(b));
+    const d = Math.abs(
+        normalize(a) - normalize(b)
+    );
+
     return Math.min(d, 360 - d);
 }
 
 function element(tag, attributes = {}, text = "") {
+
     const node = document.createElementNS(NS, tag);
 
     Object.entries(attributes).forEach(([key, value]) => {
         node.setAttribute(key, value);
     });
 
-    if (text !== "") node.textContent = text;
+    if (text !== "") {
+        node.textContent = text;
+    }
 
     return node;
 }
@@ -59,13 +105,18 @@ export function renderNatalChart(chart, container) {
     const validHouses =
         chart.houses?.system === "placidus" &&
         chart.houses?.cusps?.length === 12 &&
+        chart.houses.cusps.every(Number.isFinite) &&
         Number.isFinite(chart.angles?.asc) &&
+        Number.isFinite(chart.angles?.mc) &&
         !(chart.flags || []).length;
 
-    const asc = validHouses ? chart.angles.asc : 0;
+    const asc = validHouses
+        ? chart.angles.asc
+        : 0;
 
     const planets = chart.bodies.filter(
-        p => PLANETS[p.body] && Number.isFinite(p.lon)
+        p => PLANETS[p.body] &&
+        Number.isFinite(p.lon)
     );
 
     const svg = element("svg", {
@@ -73,12 +124,18 @@ export function renderNatalChart(chart, container) {
         width: "100%",
         role: "img",
         "aria-label": "Tema natale tropicale",
-        style: "display:block;max-width:950px;margin:auto;background:white"
+        style:
+            "display:block;" +
+            "max-width:950px;" +
+            "margin:auto;" +
+            "background:white"
     });
 
     function point(longitude, radius) {
+
         const angle =
-            (180 - longitude + asc) * Math.PI / 180;
+            (180 - longitude + asc) *
+            Math.PI / 180;
 
         return {
             x: center + radius * Math.cos(angle),
@@ -87,6 +144,7 @@ export function renderNatalChart(chart, container) {
     }
 
     function circle(radius, width = 1) {
+
         svg.appendChild(element("circle", {
             cx: center,
             cy: center,
@@ -98,6 +156,7 @@ export function renderNatalChart(chart, container) {
     }
 
     function line(a, b, color, width, dash = "") {
+
         svg.appendChild(element("line", {
             x1: a.x,
             y1: a.y,
@@ -109,7 +168,14 @@ export function renderNatalChart(chart, container) {
         }));
     }
 
-    function label(longitude, radius, text, fontSize, color) {
+    function label(
+        longitude,
+        radius,
+        text,
+        fontSize,
+        color
+    ) {
+
         const p = point(longitude, radius);
 
         svg.appendChild(element("text", {
@@ -119,11 +185,12 @@ export function renderNatalChart(chart, container) {
             "font-size": fontSize,
             "text-anchor": "middle",
             "dominant-baseline": "central",
-            "font-family": "Arial, Segoe UI Symbol, sans-serif"
+            "font-family":
+                "Arial, Segoe UI Symbol, sans-serif"
         }, text));
     }
 
-    // Circonferenze del tema natale
+    // CIRCONFERENZE DEL TEMA NATALE
 
     circle(440, 2);
     circle(405);
@@ -131,7 +198,7 @@ export function renderNatalChart(chart, container) {
     circle(290);
     circle(245);
 
-    // Scala completa dei 360 gradi
+    // SCALA COMPLETA DEI 360 GRADI
 
     for (let degree = 0; degree < 360; degree++) {
 
@@ -148,11 +215,18 @@ export function renderNatalChart(chart, container) {
         );
 
         if (degree % 10 === 0) {
-            label(degree, 460, degree + "°", 12, "#222222");
+
+            label(
+                degree,
+                460,
+                degree + "°",
+                12,
+                "#222222"
+            );
         }
     }
 
-    // Dodici segni tropicali
+    // DODICI SEGNI TROPICALI
 
     for (let i = 0; i < 12; i++) {
 
@@ -174,7 +248,7 @@ export function renderNatalChart(chart, container) {
         );
     }
 
-    // Dodici case Placidus
+    // DODICI CASE PLACIDUS
 
     if (validHouses) {
 
@@ -189,10 +263,12 @@ export function renderNatalChart(chart, container) {
                 1.2
             );
 
-            const next = cusps[(index + 1) % 12];
+            const next =
+                cusps[(index + 1) % 12];
 
-            const middle =
-                normalize(cusp + normalize(next - cusp) / 2);
+            const middle = normalize(
+                cusp + normalize(next - cusp) / 2
+            );
 
             label(
                 middle,
@@ -203,41 +279,97 @@ export function renderNatalChart(chart, container) {
             );
         });
 
-        label(chart.angles.asc, 482, "ASC", 16, "#111111");
-        label(chart.angles.mc, 482, "MC", 16, "#111111");
+        label(
+            chart.angles.asc,
+            482,
+            "ASC",
+            16,
+            "#111111"
+        );
+
+        label(
+            chart.angles.mc,
+            482,
+            "MC",
+            16,
+            "#111111"
+        );
     }
 
-    // Individuazione degli aspetti natali
+    // PUNTI DA CONSIDERARE NEGLI ASPETTI
+
+    const aspectPoints = planets.map(planet => ({
+        name: PLANETS[planet.body][1],
+        lon: planet.lon,
+        isAngle: false
+    }));
+
+    // AGGIUNTA ASCENDENTE E MEDIO CIELO
+
+    if (validHouses) {
+
+        aspectPoints.push(
+            {
+                name: "Ascendente",
+                lon: chart.angles.asc,
+                isAngle: true
+            },
+            {
+                name: "Medio Cielo",
+                lon: chart.angles.mc,
+                isAngle: true
+            }
+        );
+    }
+
+    // INDIVIDUAZIONE DEGLI ASPETTI NATALI
 
     const aspects = [];
 
-    for (let i = 0; i < planets.length; i++) {
+    for (let i = 0; i < aspectPoints.length; i++) {
 
-        for (let j = i + 1; j < planets.length; j++) {
+        for (
+            let j = i + 1;
+            j < aspectPoints.length;
+            j++
+        ) {
 
-            const a = planets[i];
-            const b = planets[j];
+            const a = aspectPoints[i];
+            const b = aspectPoints[j];
 
-            const separation = distance(a.lon, b.lon);
+            // Esclude gli aspetti ASC-MC
+
+            if (a.isAngle && b.isAngle) {
+                continue;
+            }
+
+            const separation =
+                distance(a.lon, b.lon);
 
             for (const aspect of ASPECTS) {
 
-                const deviation =
-                    Math.abs(separation - aspect.angle);
+                const deviation = Math.abs(
+                    separation - aspect.angle
+                );
 
-                if (deviation > aspect.orb) continue;
+                if (deviation > aspect.orb) {
+                    continue;
+                }
 
                 const strength =
-                    100 - 50 * deviation / aspect.orb;
+                    100 -
+                    50 * deviation / aspect.orb;
 
                 aspects.push({
-                    first: PLANETS[a.body][1],
-                    second: PLANETS[b.body][1],
+                    first: a.name,
+                    second: b.name,
                     name: aspect.name,
                     angle: aspect.angle,
                     type: aspect.type,
                     strength
                 });
+
+                // LINEE DEGLI ASPETTI
 
                 if (aspect.type !== "neutral") {
 
@@ -247,7 +379,9 @@ export function renderNatalChart(chart, container) {
                     line(
                         point(a.lon, 245),
                         point(b.lon, 245),
-                        positive ? "#287bc1" : "#c62828",
+                        positive
+                            ? "#287bc1"
+                            : "#c62828",
                         1 + strength / 100,
                         positive ? "" : "7 5"
                     );
@@ -256,13 +390,17 @@ export function renderNatalChart(chart, container) {
         }
     }
 
-    // Posizioni dei pianeti
+    // POSIZIONI DEI PIANETI
 
     const occupied = [];
 
     planets
         .slice()
-        .sort((a, b) => normalize(a.lon) - normalize(b.lon))
+        .sort(
+            (a, b) =>
+                normalize(a.lon) -
+                normalize(b.lon)
+        )
         .forEach(planet => {
 
             let radius = 325;
@@ -270,7 +408,10 @@ export function renderNatalChart(chart, container) {
             while (
                 occupied.some(other =>
                     other.radius === radius &&
-                    distance(other.lon, planet.lon) < 6
+                    distance(
+                        other.lon,
+                        planet.lon
+                    ) < 6
                 ) &&
                 radius > 265
             ) {
@@ -300,16 +441,29 @@ export function renderNatalChart(chart, container) {
 
     container.appendChild(svg);
 
-    // Ordinamento: precedenza alle congiunzioni
+    // ORDINAMENTO DEGLI ASPETTI
+    // PRECEDENZA ALLE CONGIUNZIONI
 
     aspects.sort((a, b) => {
-        if (a.angle === 0 && b.angle !== 0) return -1;
-        if (b.angle === 0 && a.angle !== 0) return 1;
+
+        if (a.angle === 0 && b.angle !== 0) {
+            return -1;
+        }
+
+        if (b.angle === 0 && a.angle !== 0) {
+            return 1;
+        }
+
         return b.strength - a.strength;
     });
 
+    // BARRE DI INTENSITA DEGLI ASPETTI
+
     const heading = document.createElement("h3");
-    heading.textContent = "Intensità degli aspetti natali";
+
+    heading.textContent =
+        "Intensità degli aspetti natali";
+
     container.appendChild(heading);
 
     const list = document.createElement("div");
@@ -320,55 +474,79 @@ export function renderNatalChart(chart, container) {
     aspects.forEach(aspect => {
 
         const row = document.createElement("div");
+
         row.style.marginBottom = "15px";
 
         const title = document.createElement("div");
 
         title.style.cssText =
-            "display:flex;justify-content:space-between;" +
-            "gap:10px;font-size:14px;margin-bottom:5px";
+            "display:flex;" +
+            "justify-content:space-between;" +
+            "gap:10px;" +
+            "font-size:14px;" +
+            "margin-bottom:5px";
 
-        const description = document.createElement("span");
+        const description =
+            document.createElement("span");
 
         description.textContent =
-            `${aspect.first} – ${aspect.name} – ${aspect.second}`;
+            `${aspect.first} – ` +
+            `${aspect.name} – ` +
+            `${aspect.second}`;
 
-        const percentage = document.createElement("strong");
+        const percentage =
+            document.createElement("strong");
 
         percentage.textContent =
             aspect.strength.toFixed(1) + "%";
 
         title.append(description, percentage);
 
-        const track = document.createElement("div");
+        const track =
+            document.createElement("div");
 
         track.style.cssText =
-            "height:10px;background:#eeeeee;" +
-            "border-radius:5px;overflow:hidden";
+            "height:10px;" +
+            "background:#eeeeee;" +
+            "border-radius:5px;" +
+            "overflow:hidden";
 
-        const bar = document.createElement("div");
+        const bar =
+            document.createElement("div");
 
         const color =
-            aspect.type === "positive" ? "#287bc1" :
-            aspect.type === "negative" ? "#c62828" :
-            "#777777";
+            aspect.type === "positive"
+                ? "#287bc1"
+                : aspect.type === "negative"
+                    ? "#c62828"
+                    : "#777777";
 
         bar.style.cssText =
-            `height:100%;width:${aspect.strength}%;` +
+            `height:100%;` +
+            `width:${aspect.strength}%;` +
             `background:${color}`;
 
         track.appendChild(bar);
+
         row.append(title, track);
+
         list.appendChild(row);
     });
 
     container.appendChild(list);
 
+    // AVVISO IN CASO DI CASE NON DISPONIBILI
+
     if (!validHouses) {
-        const warning = document.createElement("p");
+
+        const warning =
+            document.createElement("p");
 
         warning.textContent =
-            "Case Placidus non disponibili per questi dati.";
+            "Case Placidus non disponibili " +
+            "per questi dati. " +
+            "Gli aspetti all'Ascendente e al " +
+            "Medio Cielo non vengono calcolati.";
 
         container.appendChild(warning);
     }
