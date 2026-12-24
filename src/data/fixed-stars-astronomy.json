@@ -15,9 +15,9 @@
     "pmdec": "mas/year",
     "magnitude": "apparent visual magnitude"
   },
-  "requested": 190,
-  "resolved": 190,
-  "imported": 189,
+  "requested": 193,
+  "resolved": 193,
+  "imported": 192,
   "missing": [],
   "incomplete": [],
   "ambiguous": [],
@@ -1105,6 +1105,29 @@
       }
     },
     {
+      "id": "HYG-8628",
+      "name": "Baten Kaitos",
+      "aliases": [
+        "Zeta Ceti"
+      ],
+      "constellation": "Cet",
+      "identifiers": {
+        "hip": 8645,
+        "hd": 11353,
+        "hr": 539
+      },
+      "astronomy": {
+        "epoch": "J2000.0",
+        "ra": 27.86514,
+        "dec": -10.335038,
+        "pmra": 38.78,
+        "pmdec": -38.04,
+        "magnitude": 3.74,
+        "distanceParsec": 72.0461,
+        "radialVelocity": 9
+      }
+    },
+    {
       "id": "HYG-25273",
       "name": "Bellatrix",
       "aliases": [],
@@ -2056,6 +2079,29 @@
       }
     },
     {
+      "id": "HYG-55118",
+      "name": "Labrum",
+      "aliases": [
+        "Delta Crateris"
+      ],
+      "constellation": "Crt",
+      "identifiers": {
+        "hip": 55282,
+        "hd": 98430,
+        "hr": 4382
+      },
+      "astronomy": {
+        "epoch": "J2000.0",
+        "ra": 169.835205,
+        "dec": -14.778541,
+        "pmra": -124.47,
+        "pmdec": 206.61,
+        "magnitude": 3.56,
+        "distanceParsec": 56.9476,
+        "radialVelocity": -5
+      }
+    },
+    {
       "id": "HYG-85436",
       "name": "Lesath",
       "aliases": [],
@@ -2793,6 +2839,30 @@
         "magnitude": 2.74,
         "distanceParsec": 11.685,
         "radialVelocity": -19.9
+      }
+    },
+    {
+      "id": "HYG-20155",
+      "name": "Prima Hyadum",
+      "aliases": [
+        "Gamma Tauri",
+        "Hyadum I"
+      ],
+      "constellation": "Tau",
+      "identifiers": {
+        "hip": 20205,
+        "hd": 27371,
+        "hr": 1346
+      },
+      "astronomy": {
+        "epoch": "J2000.0",
+        "ra": 64.948335,
+        "dec": 15.627642,
+        "pmra": 115.29,
+        "pmdec": -23.86,
+        "magnitude": 3.65,
+        "distanceParsec": 49.5295,
+        "radialVelocity": 39
       }
     },
     {
