@@ -1,0 +1,20 @@
+
+{
+  "name": "risonanza-biografica",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Protocollo di Risonanza Biografica",
+  "author": "Giuseppe Galeota",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@zodiacs/engine": "3.0.0"
+  },
+  "devDependencies": {
+    "vite": "6.4.1"
+  }
+}
