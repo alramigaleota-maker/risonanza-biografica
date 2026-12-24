@@ -1,4 +1,6 @@
 
+import { renderNatalChart } from "./chart.js";
+
 import { natalChart } from "@zodiacs/engine";
 import { useDe440 } from "@zodiacs/engine/de440/pack";
 import {
@@ -299,6 +301,8 @@ get("calculate").addEventListener("click", async () => {
             " | Fuso: " + city.timezone;
 
         result.appendChild(info);
+
+renderNatalChart(chart, result);
 
         const planets = chart.bodies.filter(
             p => Object.hasOwn(planetNames, p.body)
