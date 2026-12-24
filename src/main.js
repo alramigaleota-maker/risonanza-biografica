@@ -6,71 +6,365 @@ import {
     prepareLocalTime
 } from "@zodiacs/engine/geo";
 
+useDe440();
+
 const app = document.getElementById("app");
 
-async function initialize() {
+app.innerHTML = `
+<style>
+.birth-panel {
+    max-width: 650px;
+    margin: 30px auto;
+    padding: 25px;
+    border: 1px solid #dddddd;
+    border-radius: 12px;
+}
+.birth-panel label {
+    display: block;
+    font-weight: bold;
+    margin-top: 18px;
+    margin-bottom: 7px;
+}
+.birth-panel input,
+.birth-panel select,
+.birth-panel button {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    border: 1px solid #cccccc;
+    border-radius: 6px;
+}
+.birth-panel button {
+    background: #173c70;
+    color: white;
+    cursor: pointer;
+    margin-top: 15px;
+}
+.birth-panel button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.result-panel {
+    max-width: 850px;
+    margin: 30px auto;
+}
+.result-panel table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.result-panel td,
+.result-panel th {
+    padding: 10px;
+    border-bottom: 1px solid #dddddd;
+    text-align: left;
+}
+#message {
+    line-height: 1.5;
+}
+</style>
+
+<section class="birth-panel">
+
+    <h2>Dati di nascita</h2>
+
+    <label for="birthDate">Data di nascita</label>
+    <input id="birthDate" type="date">
+
+    <label for="birthTime">Ora di nascita</label>
+    <input id="birthTime" type="time">
+
+    <label for="birthCity">Città di nascita</label>
+    <input id="birthCity" type="text"
+           placeholder="Inserisci il nome della città">
+
+    <button id="searchCity">Cerca città</button>
+
+    <label for="cityResults">Seleziona la località</label>
+    <select id="cityResults" disabled>
+        <option value="">Cerca prima la città</option>
+    </select>
+
+    <button id="calculate" disabled>
+        Calcola il tema natale
+    </button>
+
+    <p id="message" role="status"></p>
+
+</section>
+
+<section id="results" class="result-panel"></section>
+`;
+
+const get = id => document.getElementById(id);
+
+let cities = [];
+
+const signs = [
+    "Ariete", "Toro", "Gemelli", "Cancro",
+    "Leone", "Vergine", "Bilancia", "Scorpione",
+    "Sagittario", "Capricorno", "Acquario", "Pesci"
+];
+
+const planetNames = {
+    Sun: "Sole",
+    Moon: "Luna",
+    Mercury: "Mercurio",
+    Venus: "Venere",
+    Mars: "Marte",
+    Jupiter: "Giove",
+    Saturn: "Saturno",
+    Uranus: "Urano",
+    Neptune: "Nettuno",
+    Pluto: "Plutone"
+};
+
+function zodiacPosition(longitude) {
+    const total = Math.round(
+        ((longitude % 360 + 360) % 360) * 60
+    ) % 21600;
+
+    const sign = Math.floor(total / 1800);
+    const degrees = Math.floor((total % 1800) / 60);
+    const minutes = total % 60;
+
+    return signs[sign] + " " +
+        degrees + "° " +
+        String(minutes).padStart(2, "0") + "′";
+}
+
+function resetCities() {
+    cities = [];
+    get("cityResults").replaceChildren(
+        new Option("Cerca prima la città", "")
+    );
+    get("cityResults").disabled = true;
+    get("calculate").disabled = true;
+    get("results").replaceChildren();
+}
+
+get("birthCity").addEventListener("input", resetCities);
+
+get("searchCity").addEventListener("click", async () => {
+    const name = get("birthCity").value.trim();
+
+    if (name.length < 2) {
+        get("message").textContent =
+            "Inserisci il nome della città.";
+        return;
+    }
+
+    resetCities();
+    get("searchCity").disabled = true;
+    get("message").textContent = "Ricerca della città...";
+
     try {
-        useDe440();
+        const url =
+            "https://geocoding-api.open-meteo.com/v1/search" +
+            "?name=" + encodeURIComponent(name) +
+            "&count=20&language=it&format=json";
 
-        const date = "1975-12-21";
-        const time = "21:55";
-        const timeZone = "Europe/Rome";
+        const response = await fetch(url);
 
-        await prepareLocalTime(date, timeZone);
+        if (!response.ok) {
+            throw new Error("Servizio geografico non disponibile.");
+        }
+
+        const data = await response.json();
+
+        if (get("birthCity").value.trim() !== name) {
+            return;
+        }
+
+        cities = (data.results || []).filter(
+            city => city.timezone &&
+                Number.isFinite(city.latitude) &&
+                Number.isFinite(city.longitude)
+        );
+
+        if (!cities.length) {
+            get("message").textContent =
+                "Nessuna città trovata. Prova un altro nome.";
+            return;
+        }
+
+        const select = get("cityResults");
+
+        select.replaceChildren(
+            new Option("Seleziona la città corretta", "")
+        );
+
+        cities.forEach((city, index) => {
+            const description = [
+                city.name,
+                city.admin2,
+                city.admin1,
+                city.country
+            ].filter(Boolean).join(" – ");
+
+            select.add(new Option(description, String(index)));
+        });
+
+        select.disabled = false;
+
+        get("message").textContent =
+            "Seleziona la località corretta dall'elenco.";
+
+    } catch (error) {
+        get("message").textContent = error.message;
+    } finally {
+        get("searchCity").disabled = false;
+    }
+});
+
+get("cityResults").addEventListener("change", () => {
+    get("calculate").disabled =
+        get("cityResults").value === "";
+});
+
+function addTable(parent, title, headers, rows) {
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+    parent.appendChild(heading);
+
+    const table = document.createElement("table");
+    const header = table.insertRow();
+
+    headers.forEach(value => {
+        const th = document.createElement("th");
+        th.textContent = value;
+        header.appendChild(th);
+    });
+
+    rows.forEach(row => {
+        const tr = table.insertRow();
+        row.forEach(value => {
+            tr.insertCell().textContent = value;
+        });
+    });
+
+    parent.appendChild(table);
+}
+
+get("calculate").addEventListener("click", async () => {
+    const date = get("birthDate").value;
+    const time = get("birthTime").value;
+    const selected = get("cityResults").value;
+
+    if (!date || !time || selected === "") {
+        get("message").textContent =
+            "Completa tutti i dati di nascita.";
+        return;
+    }
+
+    const city = cities[Number(selected)];
+
+    if (!city) return;
+
+    get("calculate").disabled = true;
+    get("results").replaceChildren();
+    get("message").textContent = "Calcolo in corso...";
+
+    try {
+        await prepareLocalTime(date, city.timezone);
 
         const birth = resolveBirth({
             date,
             time,
-            timeZone,
-            latitude: 40.836,
-            longitude: 17.360,
+            timeZone: city.timezone,
+            latitude: city.latitude,
+            longitude: city.longitude,
             houseSystem: "placidus"
         });
 
-        const chart = natalChart(birth);
-
-        app.innerHTML = `
-            <h2>Verifica del tema natale</h2>
-            <p>Data: 21 dicembre 1975</p>
-            <p>Ora locale: 21:55</p>
-            <p>Località: Fasano, Italia</p>
-            <p>Fuso orario: Europe/Rome</p>
-
-            <h3>Conversione dell'ora di nascita</h3>
-            <pre id="birth"></pre>
-
-            <h3>Effemeridi</h3>
-            <pre id="ephemeris"></pre>
-
-            <h3>Posizioni planetarie</h3>
-            <pre id="planets"></pre>
-
-            <h3>Angoli del tema natale</h3>
-            <pre id="angles"></pre>
-
-            <h3>Case astrologiche</h3>
-            <pre id="houses"></pre>
-
-            <h3>Segnalazioni</h3>
-            <pre id="flags"></pre>
-        `;
-
-        function show(id, data) {
-            document.getElementById(id).textContent =
-                JSON.stringify(data ?? null, null, 2);
+        if (birth.flags && birth.flags.length) {
+            throw new Error(
+                "L'orario richiede una verifica: " +
+                JSON.stringify(birth.flags)
+            );
         }
 
-        show("birth", birth);
-        show("ephemeris", chart.ephemeris);
-        show("planets", chart.bodies);
-        show("angles", chart.angles);
-        show("houses", chart.houses);
-        show("flags", chart.flags);
+        const chart = natalChart(birth);
+        const result = get("results");
+
+        const heading = document.createElement("h2");
+        heading.textContent = "Tema natale";
+        result.appendChild(heading);
+
+        const info = document.createElement("p");
+
+        info.textContent =
+            city.name + " – " + city.country +
+            " | " + date + " | " + time +
+            " | Fuso: " + city.timezone;
+
+        result.appendChild(info);
+
+        const planets = chart.bodies.filter(
+            p => Object.hasOwn(planetNames, p.body)
+        );
+
+        addTable(
+            result,
+            "Posizioni planetarie",
+            ["Pianeta", "Posizione", "Moto"],
+            planets.map(p => [
+                planetNames[p.body],
+                zodiacPosition(p.lon),
+                p.retrograde ? "Retrogrado" : "Diretto"
+            ])
+        );
+
+        if (
+            chart.houses?.system === "placidus" &&
+            chart.houses?.cusps?.length === 12 &&
+            chart.angles &&
+            !(chart.flags || []).length
+        ) {
+            addTable(
+                result,
+                "Angoli del tema natale",
+                ["Angolo", "Posizione"],
+                [
+                    ["Ascendente",
+                     zodiacPosition(chart.angles.asc)],
+                    ["Discendente",
+                     zodiacPosition(chart.angles.dsc)],
+                    ["Medio Cielo",
+                     zodiacPosition(chart.angles.mc)],
+                    ["Fondo Cielo",
+                     zodiacPosition(chart.angles.ic)]
+                ]
+            );
+
+            addTable(
+                result,
+                "Case astrologiche – Placidus",
+                ["Casa", "Cuspide"],
+                chart.houses.cusps.map((cusp, index) => [
+                    String(index + 1),
+                    zodiacPosition(cusp)
+                ])
+            );
+        } else {
+            const warning = document.createElement("p");
+
+            warning.textContent =
+                "Domificazione Placidus non verificata. " +
+                "Le case non vengono mostrate.";
+
+            result.appendChild(warning);
+        }
+
+        get("message").textContent =
+            "Calcolo completato. Effemeridi: " +
+            (chart.ephemeris?.name || "da verificare");
 
     } catch (error) {
-        app.textContent = "Errore: " + error.message;
-        console.error(error);
+        get("message").textContent =
+            "Errore: " + error.message;
+    } finally {
+        get("calculate").disabled =
+            get("cityResults").value === "";
     }
-}
-
-initialize();
+});
