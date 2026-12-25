@@ -9,40 +9,22 @@ export function mountICPNLaboratory(chart, parent) {
   function el(tag, text, target=root) {
     const n=document.createElement(tag); if(text!==undefined)n.textContent=text; target.append(n); return n;
   }
-  el('h2','Laboratorio sperimentale ICPN – versione 7');
+  el('h2','Laboratorio sperimentale ICPN – versione 8');
   try { extractNatalLongitudes(chart); } catch(e) { el('p',e.message); return; }
-  el('p','Cinque modelli a due stadi, con transiti statici e dinamici. Verifica temporale e confronto stagionale. I controlli sono giorni senza eventi registrati, non giorni certamente privi di eventi.');
-  el('p','Inserisci una data per riga, nel formato GG/MM/AAAA; + oppure -; descrizione facoltativa. Esempio: 01/01/2020; +; Evento positivo.');
-  const input=el('textarea'); input.rows=15; input.style.cssText='width:100%;box-sizing:border-box;font:inherit'; input.placeholder='GG/MM/AAAA; +; Descrizione\nGG/MM/AAAA; -; Descrizione';
-  input.setAttribute('aria-label','Eventi biografici');
-  const run=el('button','Avvia sperimentazione'); const cancel=el('button','Annulla'); cancel.disabled=true;
-  const status=el('p',''); status.setAttribute('role','status'); const out=el('div');
-  let controller;
-  function parse(){return input.value.split(/\r?\n/).filter(s=>s.trim()).map((line,i)=>{
-    const m=line.match(/^\s*(\d{2})\/(\d{2})\/(\d{4})\s*;\s*([+-])\s*(?:;\s*(.*))?$/);
-    if(!m)throw new Error('Formato non valido alla riga '+(i+1));
-    const date=`${m[3]}-${m[2]}-${m[1]}`; const d=new Date(date+'T00:00:00Z');
-    if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==date)throw new Error('Data non valida alla riga '+(i+1));
-    return {date,sign:m[4]==='+'?1:-1,description:m[5]||''};
-  });}
-  function table(headers,rows){const wrap=el('div',undefined,out);wrap.style.overflowX='auto';const t=el('table',undefined,wrap);const head=el('tr',undefined,el('thead',undefined,t));headers.forEach(h=>el('th',h,head));const body=el('tbody',undefined,t);for(const row of rows){const tr=el('tr',undefined,body);row.forEach(v=>el('td',String(v),tr));}return t;}
-  const pct=v=>v==null?'Non disponibile':(100*v).toFixed(1)+'%';
-  const fmt=v=>v.toFixed(2).replace('.',',');
-  const dateIT=d=>d.split('-').reverse().join('/');
+  el('p','Ricorrenze specifiche: sette famiglie di configurazioni, pesi fissi, confronto tra categorie e controlli casuali.');
+  el('p','Formato: GG/MM/AAAA; Lutti oppure Libri oppure Fidanzamenti; descrizione facoltativa.');
+  const labels=['Lutti','Libri','Fidanzamenti','Non classificato'];
+  const input=el('textarea');input.rows=15;input.style.cssText='width:100%;box-sizing:border-box;font:inherit';
+  const run=el('button','Avvia sperimentazione'),cancel=el('button','Annulla');cancel.disabled=true;
+  const status=el('p',''),out=el('div');let controller;
+  function table(headers,rows){const wrap=el('div',undefined,out);wrap.style.overflowX='auto';const t=el('table',undefined,wrap);const h=el('tr',undefined,el('thead',undefined,t));headers.forEach(x=>el('th',x,h));const b=el('tbody',undefined,t);for(const row of rows){const tr=el('tr',undefined,b);row.forEach(x=>el('td',String(x),tr));}}
+  const pct=x=>x==null?'N/D':(100*x).toFixed(1)+'%';
   cancel.onclick=()=>controller?.abort();
-  run.onclick=async()=>{
-    out.replaceChildren();status.textContent='';
-    try{
-      const events=parse();if(events.filter(e=>e.sign===1).length<3||events.filter(e=>e.sign===-1).length<3)throw new Error('Servono almeno tre eventi positivi e tre negativi.');
-      if(new Set(events.map(e=>e.date)).size!==events.length)throw new Error('Sono presenti date duplicate.');
-      controller=new AbortController();run.disabled=true;cancel.disabled=false;input.disabled=true;
-      const r=await optimizeICPN({chart,events,signal:controller.signal,onProgress:s=>status.textContent=s});
-      status.textContent='Completato.';
-      table(['Modello','Richiamo bilanciato 3 classi','Rilevamento bilanciato','Eventi rilevati','Falsi allarmi','Negativi corretti','Positivi corretti'],[...r.results,{name:'Solo calendario',...r.calendar}].map(m=>[m.name,pct(m.balanced),pct(m.detectionBalanced),pct(m.sensitivity),pct(m.falseAlarm),pct(m.recall[0]),pct(m.recall[2])]));
-      el('p','Controlli: '+r.controlCount+'. Permutazioni valide: '+r.randomCount+'. Media del migliore dei cinque modelli permutati: '+pct(r.randomMean)+'. Quota almeno pari al migliore reale: '+pct(r.randomAtLeast)+'. Confronto esplorativo, non p-value.',out);
-      for(const m of r.results){el('h3',m.name,out);table(['Reale / previsto','Negativo','Controllo','Positivo'],m.matrix.map((a,i)=>[['Negativo','Controllo','Positivo'][i],...a]));}
-      table(['Data','Evento','Valenza',...r.results.map(m=>m.name)],r.details.map(d=>[dateIT(d.date),d.description,d.sign===1?'+':'−',...d.predictions]));
-      el('p','Parametri fissi: tre armoniche coseno, variazioni giornaliere normalizzate, aspetti con larghezza 3 gradi e direzione di avvicinamento, kernel combinato a pesi uguali. Campionamento alle 12 UTC e giorno precedente. Esclusione ±90 giorni; controlli oltre ±30 giorni dagli eventi. Due pseudo-osservazioni verso una media comune. Il training può includere eventi successivi. Nessuna validazione indipendente o prospettica.',out);
-    }catch(e){status.textContent='Errore: '+e.message;}finally{run.disabled=false;cancel.disabled=true;input.disabled=false;controller=null;}
-  };
-}
+  run.onclick=async()=>{out.replaceChildren();try{const events=input.value.split(/\r?\n/).filter(x=>x.trim()).map((line,i)=>{const m=line.match(/^\s*(\d{2})\/(\d{2})\/(\d{4})\s*;\s*(Lutti|Libri|Fidanzamenti)\s*(?:;\s*(.*))?$/i);if(!m)throw Error('Formato non valido alla riga '+(i+1));return {date:`${m[3]}-${m[2]}-${m[1]}`,category:labels.findIndex(x=>x.toLowerCase()===m[4].toLowerCase()),description:m[5]||''};});controller=new AbortController();run.disabled=true;cancel.disabled=false;input.disabled=true;const r=await optimizeICPN({chart,events,signal:controller.signal,onProgress:s=>status.textContent=s});status.textContent='Completato.';
+  table(['Misura','Risultato'],[['Similarità entro categoria (media bilanciata)',pct(r.real.within)],['Similarità tra categorie',pct(r.real.between)],['Differenza (punti percentuali)',r.real.delta==null?'N/D':(100*r.real.delta).toFixed(2)],['Coppie omogenee ammesse',r.real.pairs],['Richiamo bilanciato in verifica',pct(r.cv.balanced)]]);
+  table(['Confronto','Campioni validi','Media','Quota almeno pari al reale'],[['Permutazioni: differenza',r.permutations.count,pct(r.permutations.mean),pct(r.permutations.atLeast)],['Date casuali: differenza',r.controls.count,pct(r.controls.mean),pct(r.controls.atLeast)],['Permutazioni: classificazione',r.cvRandom.count,pct(r.cvRandom.mean),pct(r.cvRandom.atLeast)]]);
+  table(['Famiglia','Entro categoria','Tra categorie','Lutti','Libri','Fidanzamenti'],r.components.map(c=>[c.name,pct(c.within),pct(c.between),...c.by.map(pct)]));
+  table(['Reale / previsto',...labels],r.cv.matrix.map((a,i)=>[labels[i],...a]));
+  table(['Data','Evento','Categoria','Classificazione'],r.details.map(e=>[e.date.split('-').reverse().join('/'),e.description,labels[e.category],labels[e.prediction]]));
+  el('p','Similarità Jaccard pesata, media uguale delle sette famiglie. Assenza condivisa non conta come ricorrenza. Esclusione di coppie e vicini entro 30 giorni. 199 confronti da 260 date condivise. Nessuna ottimizzazione; analisi retrospettiva, non probabilità né validazione indipendente. Le sequenze temporali non sono incluse.',out);
+  }catch(e){status.textContent='Errore: '+e.message;}finally{run.disabled=false;cancel.disabled=true;input.disabled=false;controller=null;}};
