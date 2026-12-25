@@ -1,4 +1,3 @@
-
 import { natalChart } from "@zodiacs/engine";
 
 import {
@@ -18,7 +17,86 @@ import {
   renderFixedStars
 } from "./fixed-stars-view.js";
 
+import { calculateAstronomicalICPN } from "./transits.js";
+import { renderForecastChart } from "./forecast-chart.js";
+import { testICPN } from "./icpn.js";
+
 useDe440();
+
+function mountICPN(chart, date, parent) {
+  const panel = document.createElement("section");
+  parent.appendChild(panel);
+  const heading = document.createElement("h2");
+  heading.textContent = "Indice ciclico natale (ICPN)";
+  panel.appendChild(heading);
+  const info = document.createElement("p");
+  panel.appendChild(info);
+  if (!hasValidHouses(chart)) {
+    info.textContent = "ICPN non disponibile: domificazione Placidus non verificata.";
+    return;
+  }
+  const today = new Date();
+  const end = new Date(Date.UTC(today.getFullYear()+10, today.getMonth(), today.getDate()));
+  if (end.getUTCMonth() !== today.getMonth()) end.setUTCDate(0);
+  const endDate = end.toISOString().slice(0,10);
+  info.textContent = "Calcolo giornaliero dal " + date + " al " + endDate + ". Campionamento alle 12:00 UTC.";
+  const button = document.createElement("button");
+  button.textContent = "Calcola indice ciclico natale";
+  button.type = "button";
+  panel.appendChild(button);
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = "Annulla";
+  cancel.hidden = true;
+  panel.appendChild(cancel);
+  const progress = document.createElement("progress");
+  progress.hidden = true;
+  panel.appendChild(progress);
+  const status = document.createElement("p");
+  status.setAttribute("role", "status");
+  panel.appendChild(status);
+  const output = document.createElement("div");
+  panel.appendChild(output);
+  let controller;
+  cancel.onclick = () => controller?.abort();
+  button.onclick = async () => {
+    controller = new AbortController();
+    button.disabled = true;
+    cancel.hidden = false;
+    progress.hidden = false;
+    progress.value = 0;
+    output.replaceChildren();
+    status.textContent = "Calcolo in corso...";
+    const observer = new MutationObserver(() => {
+      if (!panel.isConnected) controller.abort();
+    });
+    observer.observe(parent, {childList:true, subtree:true});
+    try {
+      testICPN();
+      const series = await calculateAstronomicalICPN({
+        chart, startDate:date, endDate, signal:controller.signal,
+        onProgress: ({completed,total}) => {
+          progress.max = total;
+          progress.value = completed;
+          status.textContent = `Calcolo: ${completed} / ${total} giorni (${Math.round(completed/total*100)}%)`;
+        }
+      });
+      if (controller.signal.aborted || !panel.isConnected) return;
+      renderForecastChart(series, output, {title:"Andamento dell’indice ciclico natale"});
+      status.textContent = "Calcolo completato: " + series.length + " giorni.";
+      button.textContent = "Ricalcola indice";
+    } catch (error) {
+      status.textContent = controller.signal.aborted ? "Calcolo annullato." : "Errore ICPN: " + error.message;
+      console.error(error);
+    } finally {
+      observer.disconnect();
+      button.disabled = false;
+      cancel.hidden = true;
+      progress.hidden = true;
+    }
+  };
+}
+
 
 const app = document.getElementById("app");
 
@@ -749,6 +827,8 @@ get("calculate").addEventListener(
           birth.utc,
           result
         );
+
+      mountICPN(chart, date, result);
 
       // Messaggio conclusivo
 
