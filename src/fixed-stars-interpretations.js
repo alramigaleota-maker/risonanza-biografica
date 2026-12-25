@@ -1,6 +1,6 @@
 import astronomyCatalog from "./data/fixed-stars-astronomy.json";
 
-export const INTERPRETATION_VERSION = "2.1.0";
+export const INTERPRETATION_VERSION = "2.3.0";
 
 export const SOURCES = {
   ptolemy: {
@@ -1864,7 +1864,7 @@ const TRADITIONAL_PROFILES = {
 SOURCES.italianTraditional = {author:"Repertorio tradizionale italiano",work:"Sintesi del primo rapporto",period:"moderno",reference:"Attribuzione secondaria da verificare"};
 SOURCES.consolidated = {author:"Ricerche precedenti",work:"Gruppi alfabetici e repertori",period:"2026",reference:"Riferimenti riportati nelle singole schede; non verificati nuovamente"};
 for (const [name,p] of Object.entries(MAJOR_PROFILES)) addMeaning(name,"robson",p.favorable,p.unfavorable,p.context);
-for (const [name,[f,u]] of Object.entries(TRADITIONAL_PROFILES)) if (!findFixedStarInterpretation(name)?.interpretations.length) addMeaning(name,"italianTraditional",f,u,"Sintesi secondaria del primo rapporto.");
+for (const [name,[f,u]] of Object.entries(TRADITIONAL_PROFILES)) addMeaning(name,"italianTraditional",f,u,"Sintesi secondaria del primo rapporto.");
 export const ADDITIONAL_RESEARCH = [
   [
     "Acamar",
@@ -2041,9 +2041,46 @@ export const UNMATCHED_RESEARCH = [
 ];
 // Thuban: attribuzione condizionata alla levata, non significato generale.
 addNote("Thuban","Noonan associa la gestione delle risorse economiche alla levata; non generalizzata alla congiunzione eclittica.");
+SOURCES.thubanModern = {author:"Astrology King",work:"Fixed Star Thuban",period:"moderno",reference:"https://astrologyking.com/thuban-star/ — analogia spettrale moderna"};
+SOURCES.ianScott = {author:"Ian Scott",work:"Thuban Fixed Star Astrology Meaning",period:"moderno",reference:"https://sentientmetaphysics.com/fixed-star-thuban/"};
+SOURCES.thubanWiki = {author:"Astrodienst Astrowiki",work:"Thuban",period:"repertorio moderno",reference:"https://www.astro.com/astrowiki/en/Thuban"};
+addNature("Thuban","thubanWiki",["Saturno","Marte"],"Attribuzione tradizionale riferita alle stelle luminose del Drago, riportata da Astrowiki per Thuban.");
+addNature("Thuban","thubanModern",["Venere","Giove"],"Analogia moderna basata sulla classe spettrale, non attribuzione individuale di Tolomeo.");
+addMeaning("Thuban","ianScott",["Attitudini artistiche ed espressive","Capacità di guida e collaborazione"],["Contrasti familiari","Difficoltà nel trovare compromessi","Impulsività emotiva"],"Interpretazione astrologica moderna individuale, non previsione scientificamente validata.");
+
+// Recupero delle attribuzioni riportate nei gruppi alfabetici.
+// Le fonti originali non sono state ricontrollate in questa revisione.
+for (const [name,ref,meaning] of [
+ ["Ain","Gruppo 1","Prestigio, comunicazione, fortuna e possibili rovesci."],
+ ["Sadalsuud","Gruppo 9; Tolomeo e Simmonite per le nature","Originalità, intuizione, immaginazione, prestigio e ricchezza; possibili scandali e discredito."],
+ ["Ras Algethi","Gruppo 8","Audacia, ricerca del potere, piaceri e possibili difficoltà relazionali."],
+ ["Nashira","Gruppo 7","Interessi spirituali secondo attribuzioni moderne da verificare."],
+ ["Nunki","Gruppo 7","Intuizione e interessi spirituali secondo attribuzioni moderne da verificare."],
+ ["Mirach","Gruppo 7","Sensibilità artistica, affettività e trasformazione secondo attribuzioni moderne da verificare."],
+ ["Capella","Gruppo 3","Curiosità e ricerca; attribuzione da verificare."],
+ ["Algenib","Gruppo 1; Ebertin e Robson","Acutezza mentale, eloquenza e determinazione; possibili discredito e avversità."],
+ ["Alkes","Gruppo 2","Prestigio e riconoscimento."],
+ ["Schedar","Gruppo 9","Buon carattere e appoggio di persone influenti secondo attribuzioni moderne da verificare."]
+]) addMeaning(name,"consolidated",[],[],meaning+" Riferimento riportato: "+ref);
+for (const [name,planets,ref] of [
+ ["Ain",["Venere","Luna"],"Gruppo 1"],["Ain",["Sole","Marte"],"Gruppo 1, moderno"],
+ ["Algedi",["Venere","Marte"],"Tolomeo, gruppo 1"],["Algedi",["Venere","Mercurio"],"Simmonite, gruppo 1"],
+ ["Alchiba",["Mercurio","Saturno"],"Gruppo 1, moderno"],
+ ["Cursa",["Giove","Mercurio"],"Morse, gruppo 4"],["Cursa",["Venere","Mercurio"],"Gruppo 4, moderno"],
+ ["Menkalinan",["Venere"],"Noonan, gruppo 6"],["Menkalinan",["Giove","Marte","Venere"],"Ebertin, gruppo 6"],
+ ["Mintaka",["Giove","Saturno"],"Gruppo 7"],["Mirfak",["Giove","Saturno"],"Gruppo 7"],["Mirzam",["Venere"],"Gruppo 7, moderno"],
+ ["Phact",["Venere","Mercurio"],"Gruppo 7, moderno"],["Rastaban",["Saturno","Venere"],"Gruppo 8"],["Rotanev",["Saturno","Marte"],"Gruppo 8"],
+ ["Sadalsuud",["Saturno","Mercurio"],"Tolomeo, gruppo 9"],["Sadalsuud",["Urano"],"Simmonite, gruppo 9"],
+ ["Schedar",["Marte"],"Gruppo 9, moderno"],["Tejat",["Mercurio","Venere"],"Gruppo 10"],["Tejat",["Saturno"],"Gruppo 10, moderno"]
+]) addNature(name,"consolidated",planets,ref);
+addNote("Sadachbia","Gruppo 8: fortuna e cose nascoste, attribuzione etimologica non sufficiente per una scheda individuale.");
+addNote("Porrima","Gruppo 8: natura Mercurio-Venere da verificare; nessun significato individuale recuperato.");
+addNote("Syrma","Gruppo 10: significato della mansione lunare Al Ghafr, non trasferito alla singola stella.");
+
 for (const record of records) {
-  record.planetaryNature = record.planetaryNature.filter((p,i,a)=>a.findIndex(q=>q.source===p.source && [...q.planets].sort().join() === [...p.planets].sort().join())===i);
-  for (const p of [...record.planetaryNature,...record.interpretations]) p.evidence="research-report-pending-source-audit";
+  record.interpretations = record.interpretations.filter((v,i,a)=>a.findIndex(w=>JSON.stringify(w)===JSON.stringify(v))===i);
+  record.planetaryNature = record.planetaryNature.filter((p,i,a)=>a.findIndex(q=>q.source===p.source && q.note===p.note && [...q.planets].sort().join() === [...p.planets].sort().join())===i);
+  for (const p of [...record.planetaryNature,...record.interpretations]) p.evidence=["thubanModern","ianScott","thubanWiki"].includes(p.source)?"research-report-pending-source-audit":"research-report-pending-source-audit";
 }
 
 for (const record of records) {
@@ -2054,7 +2091,7 @@ for (const record of records) {
       const first = nature[i];
       const second = nature[j];
 
-      if (first.source === second.source) {
+      if (first.source === second.source && first.note === second.note) {
         continue;
       }
 
