@@ -1,3 +1,5 @@
+
+
 import { natalChart } from "@zodiacs/engine";
 
 import {
@@ -20,6 +22,7 @@ import {
 import { calculateAstronomicalICPN } from "./transits.js";
 import { renderForecastChart } from "./forecast-chart.js";
 import { testICPN } from "./icpn.js";
+import { mountICPNLaboratory } from "./icpn-laboratory-view.js";
 
 useDe440();
 
@@ -829,6 +832,7 @@ get("calculate").addEventListener(
         );
 
       mountICPN(chart, date, result);
+      mountICPNLaboratory(chart, result);
 
       // Messaggio conclusivo
 
@@ -864,4 +868,4 @@ get("calculate").addEventListener(
   }
 );
 
-updateControls();
+updateControls()
