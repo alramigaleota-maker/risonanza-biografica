@@ -28,3 +28,4 @@ export function mountICPNLaboratory(chart, parent) {
   table(['Data','Evento','Categoria','Classificazione'],r.details.map(e=>[e.date.split('-').reverse().join('/'),e.description,labels[e.category],labels[e.prediction]]));
   el('p','Similarità Jaccard pesata, media uguale delle sette famiglie. Assenza condivisa non conta come ricorrenza. Esclusione di coppie e vicini entro 30 giorni. 199 confronti da 260 date condivise. Nessuna ottimizzazione; analisi retrospettiva, non probabilità né validazione indipendente. Le sequenze temporali non sono incluse.',out);
   }catch(e){status.textContent='Errore: '+e.message;}finally{run.disabled=false;cancel.disabled=true;input.disabled=false;controller=null;}};
+}
