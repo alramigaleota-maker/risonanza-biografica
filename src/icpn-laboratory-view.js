@@ -1,5 +1,5 @@
 
-import { optimizeICPN, ORIGINAL, ASPECTS, ORIGINAL_MODEL,T,N } from './icpn-laboratory.js';
+import { optimizeICPN } from './icpn-laboratory.js';
 import { extractNatalLongitudes } from './transits.js';
 
 export function mountICPNLaboratory(chart, parent) {
@@ -9,9 +9,9 @@ export function mountICPNLaboratory(chart, parent) {
   function el(tag, text, target=root) {
     const n=document.createElement(tag); if(text!==undefined)n.textContent=text; target.append(n); return n;
   }
-  el('h2','Laboratorio sperimentale ICPN – versione 2');
+  el('h2','Laboratorio sperimentale ICPN – versione 3');
   try { extractNatalLongitudes(chart); } catch(e) { el('p',e.message); return; }
-  el('p','Confronto di 4.964 configurazioni, validazione incrociata e controlli casuali. Il calcolo può durare diversi minuti. I dati restano nel browser e non vengono salvati. Il modello originale rimane invariato.');
+  el('p','Confronto di 12 strutture matematiche a parametri originali, validazione incrociata con esclusione delle finestre sovrapposte e controlli casuali. Il calcolo può durare diversi minuti. I dati restano nel browser e non vengono salvati. Il modello originale rimane invariato.');
   el('p','Inserisci una data per riga, nel formato GG/MM/AAAA; + oppure -; descrizione facoltativa. Esempio: 01/01/2020; +; Evento positivo.');
   const input=el('textarea'); input.rows=15; input.style.cssText='width:100%;box-sizing:border-box;font:inherit'; input.placeholder='GG/MM/AAAA; +; Descrizione\nGG/MM/AAAA; -; Descrizione';
   input.setAttribute('aria-label','Eventi biografici');
@@ -38,15 +38,12 @@ export function mountICPNLaboratory(chart, parent) {
       controller=new AbortController();run.disabled=true;cancel.disabled=false;input.disabled=true;
       const r=await optimizeICPN({chart,events,signal:controller.signal,onProgress:s=>status.textContent=s});
       status.textContent='Completato: '+r.tested+' configurazioni.';
-      el('h3','Valori degli aspetti',out);
-      table(['Aspetto','Originale','Ottimizzato'],ASPECTS.map((a,i)=>[a+'°',ORIGINAL[i],r.parameters.a[i]]));
-      table(['Transito','Peso originale','Peso ottimizzato','Variazione congiunzione'],T.map((a,i)=>[a,ORIGINAL_MODEL.t[i],r.parameters.t[i],r.parameters.c[i]]));
-      table(['Punto natale','Peso originale','Peso ottimizzato'],N.map((a,i)=>[a,ORIGINAL_MODEL.n[i],r.parameters.n[i]]));
-      el('p','La variazione delle congiunzioni è applicata per pianeta transitante, con limite da −90 a +90.',out);
+      el('h3','Migliore struttura: '+r.best,out);
+      table(['Struttura','Corrispondenza su tutti gli eventi','Margine'],r.ranking.map(x=>[x.name,pct(x.hit),fmt(x.margin)]));
       table(['Modello','Corrispondenza bilanciata','Margine standardizzato'],[['Originale',pct(r.original.hit),fmt(r.original.margin)],['Ottimizzato su tutti gli eventi',pct(r.training.hit),fmt(r.training.margin)],['Validazione incrociata',pct(r.cross.hit),fmt(r.cross.margin)]]);
-      el('p','Controlli casuali: media '+pct(r.controlMean)+'; quota con risultato almeno pari alla validazione reale: '+pct(r.controlAtLeast)+'. 199 campioni estratti da 26 date casuali condivise: confronto esplorativo, non p-value.',out);
-      table(['Data','Evento','Valenza','ICPN originale','Mediana originale','ICPN ottimizzato','Mediana ottimizzata','Z in verifica','Esito in verifica'],r.details.map(d=>[dateIT(d.date),d.description,d.sign===1?'+':'−',fmt(d.original.value),fmt(d.original.median),fmt(d.optimized.value),fmt(d.optimized.median),fmt(d.cvZ),d.sign*d.cvZ>=.5?'Sì':'No']));
-      el('p','Soglia invariata: 0,5 deviazioni standard dalla mediana centrata di 365 giorni. Le finestre possono sovrapporsi. Tutti gli eventi sono già noti: nessuna verifica indipendente o probabilità previsionale.',out);
+      el('p','Controlli casuali: media '+pct(r.controlMean)+'; quota almeno pari alla verifica reale: '+pct(r.controlAtLeast)+'. '+r.controlCount+' campioni da '+r.poolSize+' date condivise. Confronto esplorativo, non p-value.',out);
+      table(['Data','Evento','Valenza','ICPN originale','Mediana originale','Valore struttura migliore','Mediana struttura migliore','Struttura in verifica','Z in verifica','Esito'],r.details.map(d=>[dateIT(d.date),d.description,d.sign===1?'+':'−',fmt(d.original.value),fmt(d.original.median),fmt(d.optimized.value),fmt(d.optimized.median),d.chosen,fmt(d.cvZ),d.sign*d.cvZ>=.5?'Sì':'No']));
+      el('p','Soglia: 0,5 deviazioni standard dalla mediana centrata di 365 giorni. Le derivate usano ±7 giorni e non sono previsioni causali. Le strutture hanno unità diverse. La verifica esclude dalla calibrazione le finestre sovrapposte. Nessuna verifica indipendente.',out);
     }catch(e){status.textContent='Errore: '+e.message;}finally{run.disabled=false;cancel.disabled=true;input.disabled=false;controller=null;}
   };
 }
