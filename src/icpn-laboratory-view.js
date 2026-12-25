@@ -9,9 +9,9 @@ export function mountICPNLaboratory(chart, parent) {
   function el(tag, text, target=root) {
     const n=document.createElement(tag); if(text!==undefined)n.textContent=text; target.append(n); return n;
   }
-  el('h2','Laboratorio sperimentale ICPN – versione 5');
+  el('h2','Laboratorio sperimentale ICPN – versione 6');
   try { extractNatalLongitudes(chart); } catch(e) { el('p',e.message); return; }
-  el('p','Confronto di 3024 criteri temporali sulla curva originale, validazione incrociata con esclusione delle finestre sovrapposte e controlli casuali. Il calcolo può durare diversi minuti. I dati restano nel browser e non vengono salvati. Il modello originale rimane invariato.');
+  el('p','Modello a tre classi, senza pesi astrologici. Verifica temporale e confronto stagionale. I controlli sono giorni senza eventi registrati, non giorni certamente privi di eventi.');
   el('p','Inserisci una data per riga, nel formato GG/MM/AAAA; + oppure -; descrizione facoltativa. Esempio: 01/01/2020; +; Evento positivo.');
   const input=el('textarea'); input.rows=15; input.style.cssText='width:100%;box-sizing:border-box;font:inherit'; input.placeholder='GG/MM/AAAA; +; Descrizione\nGG/MM/AAAA; -; Descrizione';
   input.setAttribute('aria-label','Eventi biografici');
@@ -37,13 +37,12 @@ export function mountICPNLaboratory(chart, parent) {
       if(new Set(events.map(e=>e.date)).size!==events.length)throw new Error('Sono presenti date duplicate.');
       controller=new AbortController();run.disabled=true;cancel.disabled=false;input.disabled=true;
       const r=await optimizeICPN({chart,events,signal:controller.signal,onProgress:s=>status.textContent=s});
-      status.textContent='Completato: '+r.tested+' configurazioni.';
-      el('h3','Migliore criterio: '+r.best,out);
-      table(['Criterio','Corrispondenza su tutti gli eventi','Margine netto'],r.ranking.map(x=>[x.name,pct(x.hit),fmt(x.margin)]));
-      table(['Modello','Corrispondenza bilanciata'],[['Originale',pct(r.original.hit)],['Ottimizzato su tutti gli eventi',pct(r.training.hit)],['Validazione incrociata',pct(r.cross.hit)]]);
-      el('p','Controlli casuali: media '+pct(r.controlMean)+'; quota almeno pari alla verifica reale: '+pct(r.controlAtLeast)+'. '+r.controlCount+' campioni da '+r.poolSize+' date condivise. Confronto esplorativo, non p-value.',out);
-      table(['Data','Evento','Valenza','ICPN originale','Mediana annuale','Criterio in verifica','Punteggio netto','Data estremo','Scarto giorni','Estremo opposto','Presenza','Esito'],r.details.map(d=>[dateIT(d.date),d.description,d.sign===1?'+':'−',fmt(d.original.value),fmt(d.original.median),d.chosen,fmt(d.cvZ),d.extremeDate?dateIT(d.extremeDate):'—',d.offset===null?'—':(d.offset>0?'+':'')+d.offset,d.oppositeDate?dateIT(d.oppositeDate):'—',d.state,d.cvZ>0?'Sì':'No']));
-      el('p','Prime 30 configurazioni in classifica. Finestre 10/15/30/60/90/120 giorni; tolleranze 1/3/7/10/15/20/30; soglie 0,25–1 DS; prominenza locale 0/0,25/0,5 DS (minima escursione sui due lati prima di un estremo più alto o più basso). Punteggio uniforme 1 oppure graduato 1−d/(tolleranza+1). Esito positivo solo se il punteggio coerente supera quello opposto; parità non riconosciuta. Giorno esatto incluso in entrambe le direzioni. Esclusione finestre sovrapposte ±364 giorni. Originale: mediana annuale, soglia 0,5 DS. Analisi retrospettiva, non previsione; nessuna verifica indipendente.',out);
+      status.textContent='Completato.';
+      table(['Modello','Richiamo bilanciato (3 classi)'],[['Calibrazione',pct(r.train.balanced)],['Verifica temporale astronomica',pct(r.cross.balanced)],['Verifica solo calendario',pct(r.calendar.balanced)],['Media permutazioni',pct(r.controlMean)]]);
+      el('p','Permutazioni almeno pari al risultato: '+pct(r.controlAtLeast)+'. Confronto esplorativo, non p-value. Controlli: '+r.controlCount+' da '+r.poolSize+' date candidate.',out);
+      table(['Classe reale / prevista','Negativo','Controllo','Positivo','Richiamo'],r.cross.matrix.map((a,i)=>[['Negativo','Controllo','Positivo'][i],...a,pct(r.cross.recall[i])]));
+      table(['Data','Evento','Valenza','Classe prevista','Score negativo','Score controllo','Score positivo','Esito'],r.details.map(d=>[dateIT(d.date),d.description,d.sign===1?'+':'−',d.predicted,...d.scores.map(fmt),d.correct?'Sì':'No']));
+      el('p','72 coppie, tre armoniche coseno per coppia, kernel gaussiano a larghezza fissa, regolarizzazione con due pseudo-osservazioni per classe. Nessuna ottimizzazione dei parametri. Esclusione ±90 giorni dalla data verificata; il training può includere eventi successivi. Controlli esclusi entro ±30 giorni dagli eventi registrati. Score non probabilistici. Nessuna validazione prospettica o indipendente.',out);
     }catch(e){status.textContent='Errore: '+e.message;}finally{run.disabled=false;cancel.disabled=true;input.disabled=false;controller=null;}
   };
 }
