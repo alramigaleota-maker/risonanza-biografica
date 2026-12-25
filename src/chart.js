@@ -1,4 +1,5 @@
 
+
 const NS = "http://www.w3.org/2000/svg";
 
 const ZODIAC = [
@@ -126,7 +127,8 @@ export function renderNatalChart(chart, container) {
         "aria-label": "Tema natale tropicale",
         style:
             "display:block;" +
-            "max-width:950px;" +
+            "max-width:500px;" +
+            "height:auto;" +
             "margin:auto;" +
             "background:white"
     });
