@@ -1,4 +1,4 @@
-Import astronomyCatalog from "./data/fixed-stars-astronomy.json";
+import astronomyCatalog from "./data/fixed-stars-astronomy.json";
 
 export const INTERPRETATION_VERSION = "2.1.0";
 
