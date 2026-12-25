@@ -1,17 +1,49 @@
 
-import {calculateICPN} from './icpn.js';
-import {extractNatalLongitudes,getTransitLongitudes} from './transits.js';
-const DAY=86400000, pause=()=>new Promise(r=>setTimeout(r,0)), day=t=>new Date(t).toISOString().slice(0,10);
-const models=[];
-for(const w of [10,15,30,60,90,120])for(const tol of [1,3,7,10,15,20,30])for(const z of [.25,.5,.75,1])for(const prom of [0,.25,.5])for(const side of ['entrambi','prima','dopo'])for(const decay of [false,true])models.push({w,tol,z,prom,side,decay,name:`${w}g / ±${tol}g / soglia ${z} / prom. ${prom} / ${side} / ${decay?'graduato':'uniforme'}`});
-function stats(a){const mean=a.reduce((s,x)=>s+x,0)/a.length,sd=Math.sqrt(a.reduce((s,x)=>s+(x-mean)**2,0)/a.length),b=[...a].sort((x,y)=>x-y),i=b.length>>1;return {median:b.length%2?b[i]:(b[i-1]+b[i])/2,sd};}
-function rng(s){return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
-function features(get,t){const byWindow=new Map();for(const w of [10,15,30,60,90,120]){const list=[];const l=Math.floor((w-1)/2),r=w-1-l;for(let d=-30;d<=30;d++){const x=get(t+d*DAY),a=get(t+(d-1)*DAY),b=get(t+(d+1)*DAY);const sign=x>a&&x>=b?1:x<a&&x<=b?-1:0;if(!sign)continue;const values=Array.from({length:w},(_,i)=>get(t+(d+i-l)*DAY));const {median,sd}=stats(values);if(sd<1e-10)continue;const z=sign*(x-median)/sd;let left=0,right=0;for(let i=1;i<=l;i++){const v=sign*(x-get(t+(d-i)*DAY));if(v<0)break;left=Math.max(left,v);}for(let i=1;i<=r;i++){const v=sign*(x-get(t+(d+i)*DAY));if(v<0)break;right=Math.max(right,v);}list.push({d,sign,z,prom:Math.min(left,right)/sd});}byWindow.set(w,list);}
-const p=new Float32Array(models.length),n=new Float32Array(models.length),dp=new Int8Array(models.length).fill(127),dn=new Int8Array(models.length).fill(127);
-for(let k=0;k<models.length;k++){const m=models[k];for(const e of byWindow.get(m.w)){if(Math.abs(e.d)>m.tol||e.z<m.z||e.prom<m.prom||(m.side==='prima'&&e.d>0)||(m.side==='dopo'&&e.d<0))continue;const v=m.decay?1-Math.abs(e.d)/(m.tol+1):1;const a=e.sign===1?p:n,b=e.sign===1?dp:dn;if(v>a[k]||(v===a[k]&&Math.abs(e.d)<Math.abs(b[k]))){a[k]=v;b[k]=e.d;}}}const v=get(t),annual=stats(Array.from({length:365},(_,i)=>get(t+(i-182)*DAY)));return {p,n,dp,dn,value:v,median:annual.median,base:annual.sd>1e-10?(v-annual.median)/annual.sd:0};}
-// A hit requires the correct sign to have strictly stronger evidence than the opposite sign.
-function evidence(row,k,sign){return sign*(row.p[k]-row.n[k]);}
-function score(ids,signs,rows,k){let a=0,b=0,na=0,nb=0,ma=0,mb=0;for(const i of ids){const s=signs[i],v=k<0?s*rows[i].base:evidence(rows[i],k,s),hit=k<0?v>=.5:v>0;if(s===1){na++;a+=hit;ma+=v;}else{nb++;b+=hit;mb+=v;}}return na&&nb?{hit:(a/na+b/nb)/2,margin:(ma/na+mb/nb)/2}:null;}
-function fit(ids,signs,rows){if(!ids.some(i=>signs[i]===1)||!ids.some(i=>signs[i]===-1))return -1;let best=-1,b=null;for(let k=0;k<models.length;k++){const s=score(ids,signs,rows,k);if(!b||s.hit>b.hit+1e-12||(Math.abs(s.hit-b.hit)<1e-12&&s.margin>b.margin+1e-12)){best=k;b=s;}}return best;}
-function cv(times,signs,rows){const ids=times.map((_,i)=>i),chosen=[],pred=[];for(const i of ids){const k=fit(ids.filter(j=>Math.abs(times[i]-times[j])>364*DAY),signs,rows);if(k<0)return null;chosen.push(k);pred.push(evidence(rows[i],k,signs[i]));}const a=ids.filter(i=>signs[i]===1),b=ids.filter(i=>signs[i]===-1);return {chosen,pred,hit:(a.filter(i=>pred[i]>0).length/a.length+b.filter(i=>pred[i]>0).length/b.length)/2};}
-export async function optimizeICPN({chart,events,onProgress=()=>{},signal}){const abort=()=>{if(signal?.aborted)throw Error('Calcolo annullato');};const natal=extractNatalLongitudes(chart),times=events.map(e=>Date.parse(e.date+'T00:00:00Z')),signs=events.map(e=>e.sign),ids=times.map((_,i)=>i);if(events.length>26||signs.filter(s=>s===1).length<2||signs.filter(s=>s===-1).length<2||signs.some(s=>s!==1&&s!==-1)||new Set(times).size!==times.length||times.some((x,i)=>!Number.isFinite(x)||day(x)!==events[i].date))throw Error('Eventi non validi');const lo=Math.min(...times),hi=Math.max(...times),r=rng(7312026),pool=new Set(),target=Math.min(260,Math.round((hi-lo)/DAY)+1-times.length);while(pool.size<target){const x=lo+Math.floor(r()*((hi-lo)/DAY+1))*DAY;if(!times.includes(x))pool.add(x);}if(pool.size<times.length)throw Error('Intervallo troppo breve');const all=[...times,...pool],needed=new Set();for(const t of all)for(let d=-182;d<=182;d++)needed.add(t+d*DAY);const cache=new Map();let count=0;for(const t of [...needed].sort((a,b)=>a-b)){abort();cache.set(t,calculateICPN(natal,getTransitLongitudes(day(t))).value);if(++count%100===0){onProgress(`Calcolo astronomico: ${count}/${needed.size}`);await pause();}}const rows=[];for(const t of all){abort();rows.push(features(x=>cache.get(x),t));if(rows.length%2===0){onProgress(`Analisi estremi: ${rows.length}/${all.length}`);await pause();}}const real=rows.slice(0,times.length),best=fit(ids,signs,real),cross=cv(times,signs,real);if(!cross)throw Error('Eventi troppo vicini per la validazione');const controls=[];let attempts=0;while(controls.length<199&&attempts++<1990){abort();const a=Array.from({length:pool.size},(_,i)=>i+times.length);for(let i=0;i<times.length;i++){const j=i+Math.floor(r()*(a.length-i));[a[i],a[j]]=[a[j],a[i]];}const sample=a.slice(0,times.length),c=cv(sample.map(i=>all[i]),signs,sample.map(i=>rows[i]));if(c)controls.push(c.hit);if(attempts%2===0){onProgress(`Controlli casuali: ${controls.length}/199`);await pause();}}return {tested:models.length,best:models[best].name,original:score(ids,signs,real,-1),training:score(ids,signs,real,best),cross,ranking:models.map((m,k)=>({name:m.name,...score(ids,signs,real,k)})).sort((a,b)=>b.hit-a.hit||b.margin-a.margin).slice(0,30),controlCount:controls.length,poolSize:pool.size,controlMean:controls.length?controls.reduce((a,b)=>a+b,0)/controls.length:null,controlAtLeast:controls.length?controls.filter(x=>x>=cross.hit-1e-12).length/controls.length:null,details:events.map((e,i)=>{const k=cross.chosen[i],f=real[i],offset=e.sign===1?f.dp[k]:f.dn[k],opp=e.sign===1?f.dn[k]:f.dp[k];return {...e,original:f,chosen:models[k].name,cvZ:cross.pred[i],offset:offset===127?null:offset,extremeDate:offset===127?null:day(times[i]+offset*DAY),oppositeDate:opp===127?null:day(times[i]+opp*DAY),state:offset===127?(opp===127?'Nessuno':'Solo opposto'):(opp===127?'Solo coerente':'Entrambi')};})};}
+import { optimizeICPN } from './icpn-laboratory.js';
+import { extractNatalLongitudes } from './transits.js';
+
+export function mountICPNLaboratory(chart, parent) {
+  const root = document.createElement('section');
+  root.style.cssText = 'margin:24px 0;padding:16px;border:1px solid #aab8ca;border-radius:12px;overflow-wrap:anywhere';
+  parent.append(root);
+  function el(tag, text, target=root) {
+    const n=document.createElement(tag); if(text!==undefined)n.textContent=text; target.append(n); return n;
+  }
+  el('h2','Laboratorio sperimentale ICPN – versione 5');
+  try { extractNatalLongitudes(chart); } catch(e) { el('p',e.message); return; }
+  el('p','Confronto di 3024 criteri temporali sulla curva originale, validazione incrociata con esclusione delle finestre sovrapposte e controlli casuali. Il calcolo può durare diversi minuti. I dati restano nel browser e non vengono salvati. Il modello originale rimane invariato.');
+  el('p','Inserisci una data per riga, nel formato GG/MM/AAAA; + oppure -; descrizione facoltativa. Esempio: 01/01/2020; +; Evento positivo.');
+  const input=el('textarea'); input.rows=15; input.style.cssText='width:100%;box-sizing:border-box;font:inherit'; input.placeholder='GG/MM/AAAA; +; Descrizione\nGG/MM/AAAA; -; Descrizione';
+  input.setAttribute('aria-label','Eventi biografici');
+  const run=el('button','Avvia sperimentazione'); const cancel=el('button','Annulla'); cancel.disabled=true;
+  const status=el('p',''); status.setAttribute('role','status'); const out=el('div');
+  let controller;
+  function parse(){return input.value.split(/\r?\n/).filter(s=>s.trim()).map((line,i)=>{
+    const m=line.match(/^\s*(\d{2})\/(\d{2})\/(\d{4})\s*;\s*([+-])\s*(?:;\s*(.*))?$/);
+    if(!m)throw new Error('Formato non valido alla riga '+(i+1));
+    const date=`${m[3]}-${m[2]}-${m[1]}`; const d=new Date(date+'T00:00:00Z');
+    if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==date)throw new Error('Data non valida alla riga '+(i+1));
+    return {date,sign:m[4]==='+'?1:-1,description:m[5]||''};
+  });}
+  function table(headers,rows){const wrap=el('div',undefined,out);wrap.style.overflowX='auto';const t=el('table',undefined,wrap);const head=el('tr',undefined,el('thead',undefined,t));headers.forEach(h=>el('th',h,head));const body=el('tbody',undefined,t);for(const row of rows){const tr=el('tr',undefined,body);row.forEach(v=>el('td',String(v),tr));}return t;}
+  const pct=v=>v==null?'Non disponibile':(100*v).toFixed(1)+'%';
+  const fmt=v=>v.toFixed(2).replace('.',',');
+  const dateIT=d=>d.split('-').reverse().join('/');
+  cancel.onclick=()=>controller?.abort();
+  run.onclick=async()=>{
+    out.replaceChildren();status.textContent='';
+    try{
+      const events=parse();if(events.filter(e=>e.sign===1).length<2||events.filter(e=>e.sign===-1).length<2)throw new Error('Servono almeno due eventi positivi e due negativi.');
+      if(new Set(events.map(e=>e.date)).size!==events.length)throw new Error('Sono presenti date duplicate.');
+      controller=new AbortController();run.disabled=true;cancel.disabled=false;input.disabled=true;
+      const r=await optimizeICPN({chart,events,signal:controller.signal,onProgress:s=>status.textContent=s});
+      status.textContent='Completato: '+r.tested+' configurazioni.';
+      el('h3','Migliore criterio: '+r.best,out);
+      table(['Criterio','Corrispondenza su tutti gli eventi','Margine netto'],r.ranking.map(x=>[x.name,pct(x.hit),fmt(x.margin)]));
+      table(['Modello','Corrispondenza bilanciata'],[['Originale',pct(r.original.hit)],['Ottimizzato su tutti gli eventi',pct(r.training.hit)],['Validazione incrociata',pct(r.cross.hit)]]);
+      el('p','Controlli casuali: media '+pct(r.controlMean)+'; quota almeno pari alla verifica reale: '+pct(r.controlAtLeast)+'. '+r.controlCount+' campioni da '+r.poolSize+' date condivise. Confronto esplorativo, non p-value.',out);
+      table(['Data','Evento','Valenza','ICPN originale','Mediana annuale','Criterio in verifica','Punteggio netto','Data estremo','Scarto giorni','Estremo opposto','Presenza','Esito'],r.details.map(d=>[dateIT(d.date),d.description,d.sign===1?'+':'−',fmt(d.original.value),fmt(d.original.median),d.chosen,fmt(d.cvZ),d.extremeDate?dateIT(d.extremeDate):'—',d.offset===null?'—':(d.offset>0?'+':'')+d.offset,d.oppositeDate?dateIT(d.oppositeDate):'—',d.state,d.cvZ>0?'Sì':'No']));
+      el('p','Prime 30 configurazioni in classifica. Finestre 10/15/30/60/90/120 giorni; tolleranze 1/3/7/10/15/20/30; soglie 0,25–1 DS; prominenza locale 0/0,25/0,5 DS (minima escursione sui due lati prima di un estremo più alto o più basso). Punteggio uniforme 1 oppure graduato 1−d/(tolleranza+1). Esito positivo solo se il punteggio coerente supera quello opposto; parità non riconosciuta. Giorno esatto incluso in entrambe le direzioni. Esclusione finestre sovrapposte ±364 giorni. Originale: mediana annuale, soglia 0,5 DS. Analisi retrospettiva, non previsione; nessuna verifica indipendente.',out);
+    }catch(e){status.textContent='Errore: '+e.message;}finally{run.disabled=false;cancel.disabled=true;input.disabled=false;controller=null;}
+  };
+}
