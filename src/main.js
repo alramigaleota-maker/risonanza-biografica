@@ -39,7 +39,7 @@ function mountICPN(chart, date, parent) {
   const end = new Date(Date.UTC(today.getFullYear()+10, today.getMonth(), today.getDate()));
   if (end.getUTCMonth() !== today.getMonth()) end.setUTCDate(0);
   const endDate = end.toISOString().slice(0,10);
-  info.textContent = "Calcolo giornaliero dal " + date + " al " + endDate + ". Campionamento alle 12:00 UTC.";
+  info.textContent = "Calcolo giornaliero dal " + date.split("-").reverse().join("/") + " al " + endDate.split("-").reverse().join("/") + ". Campionamento alle 12:00 UTC.";
   const button = document.createElement("button");
   button.textContent = "Calcola indice ciclico natale";
   button.type = "button";
@@ -688,7 +688,7 @@ get("calculate").addEventListener(
         " – " +
         (city.country || "") +
         " | " +
-        date +
+        date.split("-").reverse().join("/") +
         " | " +
         time +
         " | Fuso: " +
