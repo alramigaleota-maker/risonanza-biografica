@@ -1,47 +1,26 @@
 
-// Protocollo di Risonanza Biografica — Giuseppe Galeota
-// Laboratorio sperimentale: nessuna modifica al modello originale.
-import { calculateICPN } from './icpn.js';
-import { extractNatalLongitudes, getTransitLongitudes } from './transits.js';
-export const ORIGINAL = Object.freeze([90,-90,90,-90,90,-90,0]);
-export const ASPECTS = [30,45,60,90,120,135,180];
-const DAY=86400000;
+import {calculateICPN, TRANSIT_WEIGHTS,NATAL_WEIGHTS,conjunctionValue} from './icpn.js';
+import {extractNatalLongitudes,getTransitLongitudes} from './transits.js';
+export const ORIGINAL=[90,-90,90,-90,90,-90,0], ASPECTS=[30,45,60,90,120,135,180];
+const T=Object.keys(TRANSIT_WEIGHTS), N=Object.keys(NATAL_WEIGHTS), DAY=86400000;
+const base={a:ORIGINAL,t:T.map(k=>TRANSIT_WEIGHTS[k]),n:N.map(k=>NATAL_WEIGHTS[k]),c:[0,0,0,0,0,0]};
+function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 const pause=()=>new Promise(r=>setTimeout(r,0));
-// La funzione interpolata è lineare nei sette parametri: precalcolo dei coefficienti.
-export function features(natal,transits){
- const r=calculateICPN(natal,transits), c=Array(7).fill(0);
- for(const p of r.pairs){
-  const j=ASPECTS.findIndex(a=>a>=p.distance);
-  const lo=j===0?0:ASPECTS[j-1], hi=ASPECTS[j];
-  const f=(p.distance-lo)/(hi-lo), w=p.weight/r.denominator;
-  c[j]+=f*w;if(j>0)c[j-1]+=(1-f)*w;
- }
- return {base:r.value-ORIGINAL.reduce((s,v,i)=>s+v*c[i],0),c};
-}
-export function evaluate(f,p){return f.base+p.reduce((s,v,i)=>s+v*f.c[i],0);}
-export function* candidates(){
- yield [...ORIGINAL];
- const levels=[[30,60,90],[-90,-60,-30],[30,60,90],[-90,-60,-30],[30,60,90],[-90,-60,-30],[-90,-60,-30,0]];
- function* walk(a){if(a.length===7){if(a.some((v,i)=>v!==ORIGINAL[i]))yield a;return;}for(const v of levels[a.length])yield* walk([...a,v]);}
- yield* walk([]);
-}
-function metrics(rows,p){
- let pos=0,neg=0,np=0,nn=0,margin=0;const details=[];
- for(const r of rows){const v=evaluate(r.f,p);const local=r.reference.map(f=>evaluate(f,p)).sort((a,b)=>a-b);const mid=local[Math.floor(local.length/2)];const mean=local.reduce((a,b)=>a+b,0)/local.length;const sd=Math.sqrt(local.reduce((a,b)=>a+(b-mean)**2,0)/local.length);const z=sd>1e-10?(v-mid)/sd:0;const hit=r.sign*z>=.5; if(r.sign===1){np++;pos+=Number(hit);}else{nn++;neg+=Number(hit);}margin+=r.sign*z;details.push({date:r.date,value:v,median:mid,z,hit});}
- return {score:np&&nn?(pos/np+neg/nn)/2:null,margin:margin/rows.length,positive:pos,negative:neg,np,nn,details};
-}
-export async function optimizeICPN({chart,events,onProgress=()=>{},signal}){
- const natal=extractNatalLongitudes(chart);const rows=[];const seen=new Set();
- const abort=()=>{if(signal?.aborted)throw new Error('Calcolo annullato');};
- for(const e of events){abort();const t=Date.parse(e.date+'T00:00:00Z');if(!Number.isFinite(t)||new Date(t).toISOString().slice(0,10)!==e.date||![1,-1].includes(e.sign)||seen.has(e.date))throw new Error('Evento non valido o data duplicata: '+e.date);seen.add(e.date);
- const reference=[];for(let d=-182;d<=182;d++){abort();const date=new Date(t+d*DAY).toISOString().slice(0,10);reference.push(features(natal,getTransitLongitudes(date)));if(d%50===0)await pause();}
- rows.push({...e,f:reference[182],reference});onProgress('Eventi elaborati: '+rows.length+'/'+events.length);}
- rows.sort((a,b)=>a.date.localeCompare(b.date));
- if(rows.filter(r=>r.sign===1).length<2||rows.filter(r=>r.sign===-1).length<2)throw new Error('Servono almeno due eventi per ciascuna valenza.');
- // Ultimo evento di ciascuna valenza escluso dalla ricerca; finestre sovrapposte escluse dal training.
- const hold=[rows.filter(r=>r.sign===1).at(-1),rows.filter(r=>r.sign===-1).at(-1)];
- const train=rows.filter(r=>hold.every(h=>Math.abs(Date.parse(h.date)-Date.parse(r.date))>364*DAY));
- if(!train.some(r=>r.sign===1)||!train.some(r=>r.sign===-1))throw new Error('Campione di calibrazione insufficiente dopo separazione temporale.');
- let best=null,n=0;for(const p of candidates()){abort();const m=metrics(train,p);const distance=p.reduce((s,v,i)=>s+Math.abs(v-ORIGINAL[i]),0);if(!best||m.score>best.score||(m.score===best.score&&(m.margin>best.margin+1e-10||(Math.abs(m.margin-best.margin)<1e-10&&distance<best.distance))))best={p,...m,distance};if(++n%20===0){onProgress('Configurazioni analizzate: '+n);await pause();}}
- return {tested:n,parameters:best.p,training:metrics(train,best.p),holdout:metrics(hold,best.p),originalTraining:metrics(train,ORIGINAL),originalHoldout:metrics(hold,ORIGINAL),excluded:rows.filter(r=>!train.includes(r)&&!hold.includes(r)).map(r=>r.date)};
-}
+function* grid(a=[]){if(a.length===7){yield a;return;}for(const v of [[30,60,90],[-90,-60,-30],[30,60,90],[-90,-60,-30],[30,60,90],[-90,-60,-30],[-90,-60,-30,0]][a.length])yield* grid([...a,v]);}
+function candidates(){const r=rng(731),pick=a=>a[Math.floor(r()*a.length)], out=[base];for(const a of grid())if(a.some((v,i)=>v!==ORIGINAL[i]))out.push({...base,a});for(let i=0;i<2048;i++){const mode=i%4;out.push({a:out[1+Math.floor(r()*2915)].a,t:mode===1?base.t:T.map(()=>pick([.4,.6,.8,1])),n:mode===0?base.n:N.map(()=>pick([.6,.75,.85,1])),c:mode===2?base.c:T.map(()=>pick([-30,0,30]))});}return out;}
+function day(t){return new Date(t).toISOString().slice(0,10);}
+// Each pair stores interpolation segment and fraction; astronomical positions calculated once.
+function prepare(natal,date){const p=calculateICPN(natal,getTransitLongitudes(date)).pairs;return Float64Array.from(p.flatMap(x=>{const j=ASPECTS.findIndex(a=>a>=x.distance),lo=j?ASPECTS[j-1]:0;return [j,(x.distance-lo)/(ASPECTS[j]-lo)];}));}
+const conj=T.flatMap(t=>N.map(n=>conjunctionValue(t,n)-90));
+function model(p){const w=T.flatMap((_,i)=>N.map((_,j)=>p.t[i]*p.n[j])),sum=w.reduce((a,b)=>a+b,0);const b=[],d=[];for(let i=0;i<72;i++){const c=Math.max(-90,Math.min(90,conj[i]+p.c[Math.floor(i/12)]));for(let j=0;j<7;j++){const l=j?p.a[j-1]:c;b.push(l*w[i]/sum);d.push((p.a[j]-l)*w[i]/sum);}}return {b:Float64Array.from(b),d:Float64Array.from(d)};}
+function value(row,m){let s=90;for(let i=0;i<72;i++){const j=i*7+row[i*2];s+=m.b[j]+row[i*2+1]*m.d[j];}return s;}
+function stats(rows,m){const v=rows.map(r=>value(r,m)),x=v[182],mean=v.reduce((a,b)=>a+b,0)/365,sd=Math.sqrt(v.reduce((a,b)=>a+(b-mean)**2,0)/365);v.sort((a,b)=>a-b);return {value:x,median:v[182],z:sd>1e-10?(x-v[182])/sd:0};}
+function score(ids,signs,z){let a=0,b=0,na=0,nb=0,ma=0,mb=0;for(let i=0;i<ids.length;i++){const s=signs[i],v=s*z[ids[i]];if(s===1){na++;a+=v>=.5;ma+=v;}else{nb++;b+=v>=.5;mb+=v;}}return {hit:(a/na+b/nb)/2,margin:(ma/na+mb/nb)/2};}
+function fit(ids,signs,Z){let best=0,b=null;for(let k=0;k<Z.length;k++){const s=score(ids,signs,Z[k]);if(!b||s.hit>b.hit+1e-12||(Math.abs(s.hit-b.hit)<1e-12&&s.margin>b.margin+1e-12)){best=k;b=s;}}return best;}
+function cv(ids,signs,Z){const pred=new Float64Array(ids.length);for(let i=0;i<ids.length;i++){const a=ids.filter((_,j)=>j!==i),s=signs.filter((_,j)=>j!==i);pred[i]=Z[fit(a,s,Z)][ids[i]];}return { ...score(ids.map((_,i)=>i),signs,pred),pred:Array.from(pred)};}
+export async function optimizeICPN({chart,events,onProgress=()=>{},signal}){const abort=()=>{if(signal?.aborted)throw Error('Calcolo annullato');};const natal=extractNatalLongitudes(chart);if(events.length>26)throw Error("Massimo 26 eventi in questa versione");if(events.filter(e=>e.sign===1).length<2||events.filter(e=>e.sign===-1).length<2)throw Error('Servono almeno due eventi per valenza');const times=events.map(e=>Date.parse(e.date+'T00:00:00Z'));if(new Set(times).size!==times.length||times.some(x=>!Number.isFinite(x)))throw Error('Date non valide o duplicate');const r=rng(20261225),lo=Math.min(...times),hi=Math.max(...times),pool=[...times];while(pool.length<times.length+26){const x=lo+Math.floor(r()*((hi-lo)/DAY+1))*DAY;if(!pool.includes(x))pool.push(x);}
+const windows=[],cache=new Map();for(const t of pool){const rows=[];for(let d=-182;d<=182;d++){abort();const x=t+d*DAY;if(!cache.has(x))cache.set(x,prepare(natal,day(x)));rows.push(cache.get(x));if(d%60===0)await pause();}windows.push(rows);onProgress('Finestre astronomiche: '+windows.length+'/'+pool.length);}
+const C=candidates(),Z=[];for(let k=0;k<C.length;k++){abort();const m=model(C[k]);Z.push(Float64Array.from(windows,w=>stats(w,m).z));if(k%5===0){onProgress('Configurazioni: '+(k+1)+'/'+C.length);await pause();}}
+const ids=events.map((_,i)=>i),signs=events.map(e=>e.sign),best=fit(ids,signs,Z),cross=cv(ids,signs,Z),original=score(ids,signs,Z[0]),training=score(ids,signs,Z[best]);const controls=[];for(let k=0;k<199;k++){abort();const a=pool.slice(times.length).map((_,i)=>i+times.length);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}controls.push(cv(a.slice(0,ids.length),signs,Z).hit);if(k%2===0){onProgress('Campioni casuali: '+(k+1)+'/199');await pause();}}
+return {tested:C.length,parameters:C[best],original,training,cross,controls,controlMean:controls.reduce((a,b)=>a+b,0)/controls.length,controlAtLeast:controls.filter(x=>x>=cross.hit-1e-12).length/controls.length,details:events.map((e,i)=>({...e,original:stats(windows[i],model(base)),optimized:stats(windows[i],model(C[best])),cvZ:cross.pred[i]}))};}
+export {base as ORIGINAL_MODEL,T,N};
