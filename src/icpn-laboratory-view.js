@@ -1,4 +1,3 @@
-
 import { optimizeICPN } from './icpn-laboratory.js';
 import { extractNatalLongitudes } from './transits.js';
 
