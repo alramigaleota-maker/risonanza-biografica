@@ -29,3 +29,4 @@ export async function optimizeICPN({chart,events,onProgress=()=>{},signal}){
  const cross=evaluate(data,K),calendar=evaluate(data,K,true),train=metrics(data,data.map(a=>predict(data,a,K)));
  const random=[];for(let j=0;j<199;j++){abort();const shuffled=data.map(a=>a.y);for(let i=shuffled.length-1;i>0;i--){const k=Math.floor(r()*(i+1));[shuffled[i],shuffled[k]]=[shuffled[k],shuffled[i]];}const fake=data.map((a,i)=>({...a,y:shuffled[i]}));random.push(evaluate(fake,K).balanced);if(j%10===0){onProgress('Permutazioni esplorative: '+(j+1)+'/199');await pause();}}
  return {cross,calendar,train,controlMean:random.reduce((a,b)=>a+b,0)/random.length,controlAtLeast:random.filter(x=>x>=cross.balanced-1e-12).length/random.length,controlCount:controls.length,poolSize:pool.size,details:events.map((e,i)=>({...e,predicted:labels[cross.pred[i].y],scores:cross.pred[i].scores,correct:cross.pred[i].y===real[i].y}))};
+}
